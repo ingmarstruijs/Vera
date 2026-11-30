@@ -2,10 +2,8 @@ package net.moonbaseone.vera.ui.pocket
 
 import android.app.Activity
 import android.view.WindowManager
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,8 +21,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Forward10
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -40,8 +36,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -50,6 +48,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,11 +60,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import net.moonbaseone.vera.shared.appointments.AppointmentSummary
 import net.moonbaseone.vera.shared.pocket.PocketGuideViewModel
 import net.moonbaseone.vera.shared.symptoms.SymptomEntry
 import net.moonbaseone.vera.shared.ui.DesignTokens
 import net.moonbaseone.vera.shared.ui.UiCopy
 import net.moonbaseone.vera.ui.appointments.formatAppointmentWhen
+import net.moonbaseone.vera.ui.common.SpeechActivityBanner
 import net.moonbaseone.vera.ui.common.SymptomDetailDialog
 import net.moonbaseone.vera.ui.common.SymptomPreviewText
 import kotlin.math.roundToLong
@@ -81,15 +82,29 @@ fun PocketGuideScreen(
     val context = LocalContext.current
     val activity = context as? Activity
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showReplaceConfirm by remember { mutableStateOf(false) }
+    var replaceAfterPermission by remember { mutableStateOf(false) }
     var draftQuestion by remember { mutableStateOf("") }
     var symptomDetail by remember { mutableStateOf<SymptomEntry?>(null) }
-    var symptomsExpanded by remember { mutableStateOf(true) }
-    var myQuestionsExpanded by remember { mutableStateOf(true) }
-    var suggestedExpanded by remember { mutableStateOf(true) }
+    var selectedTab by remember { mutableIntStateOf(0) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) viewModel.startRecording()
+        if (granted) viewModel.startRecording(replaceExisting = replaceAfterPermission)
+        replaceAfterPermission = false
+    }
+
+    fun beginRecording(replaceExisting: Boolean) {
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            viewModel.startRecording(replaceExisting = replaceExisting)
+        } else {
+            replaceAfterPermission = replaceExisting
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
 
     fun requestOrToggleRecording() {
@@ -97,12 +112,11 @@ fun PocketGuideScreen(
             viewModel.stopAndSaveRecording()
             return
         }
-        val granted = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.RECORD_AUDIO,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) viewModel.startRecording()
-        else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        if (!state.guide?.recordingPath.isNullOrBlank()) {
+            showReplaceConfirm = true
+            return
+        }
+        beginRecording(replaceExisting = false)
     }
 
     LaunchedEffect(appointmentId) {
@@ -116,6 +130,32 @@ fun PocketGuideScreen(
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             viewModel.dispose()
         }
+    }
+
+    if (showReplaceConfirm) {
+        AlertDialog(
+            onDismissRequest = { showReplaceConfirm = false },
+            title = { Text(UiCopy.POCKET_REPLACE_RECORDING_TITLE) },
+            text = { Text(UiCopy.POCKET_REPLACE_RECORDING_CONFIRM) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showReplaceConfirm = false
+                        beginRecording(replaceExisting = true)
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(DesignTokens.ERROR_RED),
+                    ),
+                ) {
+                    Text(UiCopy.POCKET_REPLACE_RECORDING_ACTION)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReplaceConfirm = false }) {
+                    Text(UiCopy.APPOINTMENTS_CLOSE_FULL)
+                }
+            },
+        )
     }
 
     if (showDeleteConfirm) {
@@ -183,228 +223,137 @@ fun PocketGuideScreen(
         }
 
         val appt = state.appointment
+        val tabScroll = rememberScrollState()
+        LaunchedEffect(selectedTab) { tabScroll.scrollTo(0) }
+        val tabs = listOf(
+            UiCopy.POCKET_PREP_TITLE,
+            UiCopy.APPOINTMENTS_SYMPTOMS_HEADER,
+            UiCopy.POCKET_MY_QUESTIONS,
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
+                .padding(padding),
         ) {
-            if (appt != null) {
-                Text(
-                    formatAppointmentWhen(appt.startIso),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary,
+            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                SpeechActivityBanner(
+                    message = state.speechMessage,
+                    progress = state.downloadProgress,
+                    working = state.speechWorking,
                 )
-                if (appt.location.isNotBlank()) {
-                    Text(appt.location, style = MaterialTheme.typography.bodyMedium)
-                }
-                if (appt.practitioner.isNotBlank()) {
-                    Text(
-                        appt.practitioner,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(modifier = Modifier.height(20.dp))
-
-                SectionTitle(UiCopy.POCKET_PREP_TITLE)
-                Text(UiCopy.APPOINTMENTS_REASON, style = MaterialTheme.typography.labelMedium)
-                Text(appt.reason.ifBlank { "—" }, style = MaterialTheme.typography.bodyMedium)
-                if (appt.comment.isNotBlank()) {
+                state.errorMessage?.let { msg ->
+                    Text(msg, color = MaterialTheme.colorScheme.error)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(UiCopy.APPOINTMENTS_MEMO, style = MaterialTheme.typography.labelMedium)
+                }
+                if (appt != null) {
                     Text(
-                        UiCopy.POCKET_HOSPITAL_MEMO_HINT,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        formatAppointmentWhen(appt.startIso),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary,
                     )
-                    Text(appt.comment, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-            CollapsibleSection(
-                title = UiCopy.APPOINTMENTS_SYMPTOMS_HEADER,
-                expanded = symptomsExpanded,
-                onToggle = { symptomsExpanded = !symptomsExpanded },
-            ) {
-                if (state.recentSymptoms.isEmpty()) {
-                    Text(UiCopy.POCKET_NO_SYMPTOMS_HINT, style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    state.recentSymptoms.forEach { entry ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SymptomPreviewText(
-                                text = entry.text,
-                                createdAtMillis = entry.createdAtMillis,
-                                onOpen = { symptomDetail = entry },
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(onClick = { viewModel.speakSymptom(entry.id) }) {
-                                Icon(
-                                    Icons.AutoMirrored.Outlined.VolumeUp,
-                                    contentDescription = UiCopy.SYMPTOMS_SPEAK,
-                                )
-                            }
-                        }
+                    if (appt.location.isNotBlank()) {
+                        Text(appt.location, style = MaterialTheme.typography.bodyMedium)
                     }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-            CollapsibleSection(
-                title = UiCopy.POCKET_MY_QUESTIONS,
-                expanded = myQuestionsExpanded,
-                onToggle = { myQuestionsExpanded = !myQuestionsExpanded },
-            ) {
-                val linkedIds = state.guide?.linkedActionItemIds.orEmpty()
-                val linkedTexts = state.guide?.linkedActionTexts.orEmpty()
-                if (linkedTexts.isEmpty()) {
-                    Text(
-                        UiCopy.POCKET_NO_QUESTIONS_HINT,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                } else {
-                    linkedTexts.forEachIndexed { index, text ->
-                        val actionId = linkedIds.getOrNull(index)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                "• $text",
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            if (actionId != null) {
-                                IconButton(
-                                    onClick = { viewModel.removeQuestion(actionId) },
-                                    modifier = Modifier.semantics {
-                                        contentDescription = UiCopy.APPOINTMENTS_DELETE_NOTE
-                                    },
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Delete,
-                                        contentDescription = UiCopy.APPOINTMENTS_DELETE_NOTE,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionTitle(UiCopy.POCKET_RECORD_TITLE)
-            if (state.isRecording) {
-                Text(
-                    UiCopy.APPOINTMENTS_VOICE_LISTENING,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(DesignTokens.ERROR_RED),
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-            Button(
-                onClick = { requestOrToggleRecording() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                colors = if (state.isRecording) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = Color(DesignTokens.ERROR_RED),
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
-            ) {
-                Text(
-                    if (state.isRecording) {
-                        UiCopy.POCKET_RECORD_STOP
-                    } else {
-                        UiCopy.POCKET_RECORD_START
-                    },
-                )
-            }
-            if (!state.guide?.recordingPath.isNullOrBlank() && !state.isRecording) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    UiCopy.POCKET_PLAY_RECORDING,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                RecordingPlaybackControls(
-                    positionMs = state.playbackPositionMs,
-                    durationMs = state.playbackDurationMs,
-                    isPlaying = state.isPlaying,
-                    onSeek = viewModel::seekTo,
-                    onTogglePlay = viewModel::togglePlayback,
-                    onStop = viewModel::stopPlayback,
-                    onSeekBack = { viewModel.seekBy(-10_000L) },
-                    onSeekForward = { viewModel.seekBy(10_000L) },
-                    onDelete = { showDeleteConfirm = true },
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-            CollapsibleSection(
-                title = UiCopy.APPOINTMENTS_SUGGESTED_QUESTIONS,
-                expanded = suggestedExpanded,
-                onToggle = { suggestedExpanded = !suggestedExpanded },
-            ) {
-                state.suggestedQuestions.forEach { suggestion ->
-                    TextButton(
-                        onClick = { viewModel.addSuggestedQuestion(suggestion) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
+                    if (appt.practitioner.isNotBlank()) {
                         Text(
-                            "+ $suggestion",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.fillMaxWidth(),
+                            appt.practitioner,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+                SectionTitle(UiCopy.POCKET_RECORD_TITLE)
+                if (state.isRecording) {
+                    Text(
+                        UiCopy.APPOINTMENTS_VOICE_LISTENING,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(DesignTokens.ERROR_RED),
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                Button(
+                    onClick = { requestOrToggleRecording() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    colors = if (state.isRecording) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = Color(DesignTokens.ERROR_RED),
+                        )
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    },
+                ) {
+                    Text(
+                        if (state.isRecording) {
+                            UiCopy.POCKET_RECORD_STOP
+                        } else {
+                            UiCopy.POCKET_RECORD_START
+                        },
+                    )
+                }
+                if (!state.guide?.recordingPath.isNullOrBlank() && !state.isRecording) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        UiCopy.POCKET_PLAY_RECORDING,
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    RecordingPlaybackControls(
+                        positionMs = state.playbackPositionMs,
+                        durationMs = state.playbackDurationMs,
+                        isPlaying = state.isPlaying,
+                        onSeek = viewModel::seekTo,
+                        onTogglePlay = viewModel::togglePlayback,
+                        onStop = viewModel::stopPlayback,
+                        onSeekBack = { viewModel.seekBy(-10_000L) },
+                        onSeekForward = { viewModel.seekBy(10_000L) },
+                        onDelete = { showDeleteConfirm = true },
+                    )
                 }
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionTitle(UiCopy.POCKET_ADD_QUESTION)
-            OutlinedTextField(
-                value = draftQuestion,
-                onValueChange = { draftQuestion = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-            TextButton(
-                onClick = {
-                    val text = draftQuestion
-                    if (text.isNotBlank()) {
-                        viewModel.addManualQuestion(text)
-                        draftQuestion = ""
-                    }
-                },
-                enabled = draftQuestion.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
+            Spacer(modifier = Modifier.height(12.dp))
+            PrimaryScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 16.dp) {
+                tabs.forEachIndexed { index, title ->
+                    Tab(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        text = { Text(title) },
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(tabScroll)
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
             ) {
-                Text(
-                    "+ ${UiCopy.POCKET_ADD_QUESTION}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                when (selectedTab) {
+                    0 -> PreparationTab(appt)
+                    1 -> SymptomsTab(
+                        symptoms = state.recentSymptoms,
+                        onOpen = { symptomDetail = it },
+                        onSpeak = viewModel::speakSymptom,
+                    )
+                    else -> QuestionsTab(
+                        linkedIds = state.guide?.linkedActionItemIds.orEmpty(),
+                        linkedTexts = state.guide?.linkedActionTexts.orEmpty(),
+                        suggestions = state.suggestedQuestions,
+                        draft = draftQuestion,
+                        onDraftChange = { draftQuestion = it },
+                        onAddDraft = {
+                            if (draftQuestion.isNotBlank()) {
+                                viewModel.addManualQuestion(draftQuestion)
+                                draftQuestion = ""
+                            }
+                        },
+                        onAddSuggestion = viewModel::addSuggestedQuestion,
+                        onRemove = viewModel::removeQuestion,
+                    )
+                }
+                Spacer(modifier = Modifier.height(24.dp))
             }
-
-            state.errorMessage?.let { msg ->
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(msg, color = MaterialTheme.colorScheme.error)
-            }
-
-            Spacer(modifier = Modifier.height(40.dp))
         }
     }
 }
@@ -519,42 +468,148 @@ private fun RecordingPlaybackControls(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium)
-    Spacer(modifier = Modifier.height(8.dp))
+private fun PreparationTab(appointment: AppointmentSummary?) {
+    if (appointment == null) {
+        Text(UiCopy.APPOINTMENTS_NO_DATA, style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    Text(UiCopy.APPOINTMENTS_REASON, style = MaterialTheme.typography.labelMedium)
+    Spacer(modifier = Modifier.height(6.dp))
+    Text(appointment.reason.ifBlank { "—" }, style = MaterialTheme.typography.bodyMedium)
+    if (appointment.comment.isNotBlank()) {
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(UiCopy.APPOINTMENTS_MEMO, style = MaterialTheme.typography.labelMedium)
+        Text(
+            UiCopy.POCKET_HOSPITAL_MEMO_HINT,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(appointment.comment, style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 @Composable
-private fun CollapsibleSection(
-    title: String,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
+private fun SymptomsTab(
+    symptoms: List<SymptomEntry>,
+    onOpen: (SymptomEntry) -> Unit,
+    onSpeak: (String) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    if (symptoms.isEmpty()) {
+        Text(UiCopy.POCKET_NO_SYMPTOMS_HINT, style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    symptoms.forEach { entry ->
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(vertical = 4.dp)
-                .semantics { contentDescription = title },
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SymptomPreviewText(
+                text = entry.text,
+                createdAtMillis = entry.createdAtMillis,
+                onOpen = { onOpen(entry) },
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = { onSpeak(entry.id) }) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.VolumeUp,
+                    contentDescription = UiCopy.SYMPTOMS_SPEAK,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuestionsTab(
+    linkedIds: List<String>,
+    linkedTexts: List<String>,
+    suggestions: List<String>,
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    onAddDraft: () -> Unit,
+    onAddSuggestion: (String) -> Unit,
+    onRemove: (String) -> Unit,
+) {
+    linkedTexts.forEachIndexed { index, text ->
+        val actionId = linkedIds.getOrNull(index)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
+                "• $text",
                 modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
             )
-            Icon(
-                if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                contentDescription = null,
-            )
-        }
-        if (expanded) {
-            Spacer(modifier = Modifier.height(8.dp))
-            content()
+            if (actionId != null) {
+                IconButton(
+                    onClick = { onRemove(actionId) },
+                    modifier = Modifier.semantics {
+                        contentDescription = UiCopy.APPOINTMENTS_DELETE_NOTE
+                    },
+                ) {
+                    Icon(
+                        Icons.Outlined.Delete,
+                        contentDescription = UiCopy.APPOINTMENTS_DELETE_NOTE,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
         }
     }
+    if (linkedTexts.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+    OutlinedTextField(
+        value = draft,
+        onValueChange = onDraftChange,
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = { Text(UiCopy.POCKET_QUESTION_HINT) },
+        singleLine = true,
+    )
+    TextButton(
+        onClick = onAddDraft,
+        enabled = draft.isNotBlank(),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            "+ ${UiCopy.POCKET_ADD_QUESTION}",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    val added = linkedTexts.map { it.trim().lowercase() }.toSet()
+    val remaining = suggestions.filter { it.trim().lowercase() !in added }
+    if (remaining.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            UiCopy.APPOINTMENTS_SUGGESTED_QUESTIONS,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        remaining.forEach { suggestion ->
+            TextButton(
+                onClick = { onAddSuggestion(suggestion) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    "+ $suggestion",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium)
+    Spacer(modifier = Modifier.height(8.dp))
 }
 
 private fun formatPlaybackTime(ms: Long): String {

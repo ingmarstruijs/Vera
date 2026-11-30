@@ -3,6 +3,9 @@
 # ────────────────────────────────────────────────────────────────────────────────
 
 .gradle/
+shared/libs/*.aar
+shared/libs/*.part
+shared/libs/_*/
 **/build/
 local.properties
 *.keystore

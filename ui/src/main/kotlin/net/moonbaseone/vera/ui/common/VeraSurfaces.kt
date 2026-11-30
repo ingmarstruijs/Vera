@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.moonbaseone.vera.shared.ui.DesignTokens
 import net.moonbaseone.vera.shared.ui.UiCopy
+import net.moonbaseone.vera.ui.theme.LocalVeraDarkTheme
 import net.moonbaseone.vera.ui.theme.lavenderWash
 import net.moonbaseone.vera.ui.theme.mintWash
 
@@ -128,7 +128,7 @@ private fun ModeSegment(
  */
 @Composable
 fun SoftScreenBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalVeraDarkTheme.current
     val mint = mintWash()
     val lavender = lavenderWash()
     val surface = MaterialTheme.colorScheme.surface
@@ -301,23 +301,61 @@ fun CompactAppointmentHint(
             append(title)
         }
     }
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = mintWash(),
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpenAppointments)
+    CompactLinkCard(
+        title = UiCopy.NAV_APPOINTMENTS,
+        body = label,
+        link = UiCopy.APPOINTMENTS_VIEW_ALL,
+        icon = Icons.Outlined.Info,
+        onClick = onOpenAppointments,
+        containerColor = mintWash(),
+        border = null,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Same compact card as the next-appointment hint.
+ * [containerColor] is mint only for appointments; other cards stay on the page surface.
+ */
+@Composable
+fun CompactLinkCard(
+    title: String,
+    body: String,
+    link: String,
+    icon: ImageVector,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    border: BorderStroke? = BorderStroke(
+        1.dp,
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+    ),
+) {
+    val description = "$title. $body. $link"
+    val clickable = if (onClick == null) {
+        Modifier
+    } else {
+        Modifier
+            .clickable(onClick = onClick)
             .semantics {
                 role = Role.Button
-                contentDescription = label
-            },
+                contentDescription = description
+            }
+    }
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = containerColor,
+        border = border,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(clickable),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                Icons.Outlined.Info,
+                icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp),
@@ -325,22 +363,23 @@ fun CompactAppointmentHint(
             Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    UiCopy.NAV_APPOINTMENTS,
+                    title,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    label,
+                    body,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    UiCopy.APPOINTMENTS_VIEW_ALL,
+                    link,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Icon(

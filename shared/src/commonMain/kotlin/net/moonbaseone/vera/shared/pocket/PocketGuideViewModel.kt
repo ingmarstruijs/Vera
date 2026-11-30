@@ -17,11 +17,14 @@ import net.moonbaseone.vera.shared.appointments.toSummary
 import net.moonbaseone.vera.shared.careplan.CarePlanRepository
 import net.moonbaseone.vera.shared.i18n.StringCatalog
 import net.moonbaseone.vera.shared.speech.FakeTextToSpeech
+import net.moonbaseone.vera.shared.speech.SpokenScript
 import net.moonbaseone.vera.shared.speech.TextToSpeech
+import net.moonbaseone.vera.shared.speech.activeSpeechTag
 import net.moonbaseone.vera.shared.symptoms.SymptomEntry
 import net.moonbaseone.vera.shared.symptoms.SymptomStore
 import net.moonbaseone.vera.shared.translation.DatasetContentLocalizer
 import net.moonbaseone.vera.shared.ui.UiCopy
+import net.moonbaseone.vera.shared.util.DateDisplay
 
 data class PocketGuideUiState(
     val isLoading: Boolean = true,
@@ -34,6 +37,9 @@ data class PocketGuideUiState(
     val playbackPositionMs: Long = 0L,
     val playbackDurationMs: Long = 0L,
     val errorMessage: String? = null,
+    val speechMessage: String? = null,
+    val downloadProgress: Float? = null,
+    val speechWorking: Boolean = false,
 )
 
 class PocketGuideViewModel(
@@ -55,6 +61,7 @@ class PocketGuideViewModel(
     private var sourceAppointment: AppointmentSummary? = null
     private var sourceGuide: PocketGuide? = null
     private var localizeJob: Job? = null
+    private var speakJob: Job? = null
     private var collectorsStarted = false
 
     fun load(appointmentId: String) {
@@ -143,16 +150,17 @@ class PocketGuideViewModel(
     fun readAloud() {
         val appt = _state.value.appointment ?: return
         val guide = _state.value.guide
-        val body = buildString {
-            appendLine(appt.serviceType)
-            appendLine(appt.startIso)
-            appendLine(appt.reason)
-            guide?.linkedActionTexts?.forEach { appendLine(it) }
-            _state.value.recentSymptoms.forEach { appendLine(it.text) }
-            UiCopy.APPOINTMENTS_DEFAULT_QUESTIONS.forEach { appendLine(it) }
-        }
+        val body = SpokenScript.appointment(
+            serviceType = appt.serviceType,
+            whenLabel = DateDisplay.formatIso(appt.startIso).replace("·", ","),
+            reason = appt.reason,
+            notes = guide?.notes.orEmpty(),
+            actions = guide?.linkedActionTexts.orEmpty(),
+            symptoms = _state.value.recentSymptoms.map { it.text },
+            questions = UiCopy.APPOINTMENTS_DEFAULT_QUESTIONS,
+        )
         scope.launch {
-            textToSpeech.speak(body, localeTag = "nl-NL")
+            speakWithStatus(body)
         }
     }
 
@@ -161,10 +169,59 @@ class PocketGuideViewModel(
         scope.launch {
             val path = entry.audioPath
             if (!path.isNullOrBlank() && audioPlayer.isAvailable()) {
+                speakJob?.cancel()
                 textToSpeech.stop()
+                _state.update {
+                    it.copy(speechMessage = null, downloadProgress = null, speechWorking = false)
+                }
                 audioPlayer.play(path)
             } else {
-                textToSpeech.speak(entry.text, localeTag = "nl-NL")
+                speakWithStatus(entry.text)
+            }
+        }
+    }
+
+    private fun speakWithStatus(text: String) {
+        speakJob?.cancel()
+        textToSpeech.stop()
+        speakJob = scope.launch {
+            var downloading = false
+            _state.update {
+                it.copy(
+                    speechMessage = UiCopy.SPEECH_SPEAKING,
+                    downloadProgress = null,
+                    speechWorking = true,
+                    errorMessage = null,
+                )
+            }
+            val spoken = textToSpeech.speak(text, localeTag = activeSpeechTag()) { fraction ->
+                if (fraction < 1f) {
+                    downloading = true
+                    _state.update { state ->
+                        state.copy(
+                            speechMessage = UiCopy.SPEECH_DOWNLOADING_VOICE,
+                            downloadProgress = fraction.coerceIn(0.02f, 0.98f),
+                            speechWorking = false,
+                        )
+                    }
+                } else if (downloading) {
+                    _state.update { state ->
+                        state.copy(
+                            speechMessage = UiCopy.SPEECH_SPEAKING,
+                            downloadProgress = null,
+                            speechWorking = true,
+                        )
+                    }
+                }
+            }
+            if (!isActive) return@launch
+            _state.update {
+                it.copy(
+                    speechMessage = null,
+                    downloadProgress = null,
+                    speechWorking = false,
+                    errorMessage = if (spoken) null else UiCopy.SPEECH_SPEAK_FAILED,
+                )
             }
         }
     }
@@ -183,11 +240,14 @@ class PocketGuideViewModel(
         addManualQuestion(text)
     }
 
-    fun startRecording() {
+    fun startRecording(replaceExisting: Boolean = false) {
         val id = appointmentId ?: return
         if (_state.value.isRecording) return
         scope.launch {
             stopPlaybackInternal()
+            if (replaceExisting) {
+                clearSavedRecording(id)
+            }
             val result = audioRecorder.start(id)
             result.fold(
                 onSuccess = {
@@ -235,16 +295,20 @@ class PocketGuideViewModel(
     fun playRecording() {
         val path = _state.value.guide?.recordingPath ?: return
         scope.launch {
-            if (preparedPath != path) {
-                preparePlaybackIfNeeded(path)
+        if (preparedPath != path) {
+            preparePlaybackIfNeeded(path)
+        }
+        if (preparedPath != path) return@launch
+        val duration = audioPlayer.getDurationMs()
+        if (duration > 0L && audioPlayer.getPositionMs() >= duration) {
+            audioPlayer.seekTo(0L)
+        }
+        if (!audioPlayer.play()) {
+            _state.update {
+                it.copy(isPlaying = false, errorMessage = UiCopy.POCKET_PLAYBACK_FAILED)
             }
-            if (_state.value.playbackDurationMs <= 0L) return@launch
-            if (audioPlayer.getPositionMs() >= audioPlayer.getDurationMs() &&
-                audioPlayer.getDurationMs() > 0L
-            ) {
-                audioPlayer.seekTo(0L)
-            }
-            audioPlayer.play()
+            return@launch
+        }
             _state.update {
                 it.copy(
                     isPlaying = true,
@@ -282,21 +346,25 @@ class PocketGuideViewModel(
 
     fun deleteRecording() {
         val id = appointmentId ?: return
-        val path = _state.value.guide?.recordingPath
         scope.launch {
             stopPlaybackInternal()
-            preparedPath = null
-            if (!path.isNullOrBlank()) {
-                audioRecorder.deleteFile(path)
-            }
-            pocketGuideStore.setRecordingPath(id, null)
-            _state.update {
-                it.copy(
-                    playbackPositionMs = 0L,
-                    playbackDurationMs = 0L,
-                    isPlaying = false,
-                )
-            }
+            clearSavedRecording(id)
+        }
+    }
+
+    private fun clearSavedRecording(id: String) {
+        val path = _state.value.guide?.recordingPath
+        preparedPath = null
+        if (!path.isNullOrBlank()) {
+            audioRecorder.deleteFile(path)
+        }
+        pocketGuideStore.setRecordingPath(id, null)
+        _state.update {
+            it.copy(
+                playbackPositionMs = 0L,
+                playbackDurationMs = 0L,
+                isPlaying = false,
+            )
         }
     }
 

@@ -7,15 +7,17 @@ import net.moonbaseone.vera.shared.di.initKoin
 import net.moonbaseone.vera.shared.i18n.AndroidLocalePreferenceStore
 import net.moonbaseone.vera.shared.i18n.LocaleController
 import net.moonbaseone.vera.shared.i18n.LocalePreferenceStore
+import net.moonbaseone.vera.shared.theme.AndroidThemePreferenceStore
+import net.moonbaseone.vera.shared.theme.ThemeController
+import net.moonbaseone.vera.shared.theme.ThemePreferenceStore
 import net.moonbaseone.vera.shared.pocket.AppointmentAudioPlayer
 import net.moonbaseone.vera.shared.pocket.AppointmentAudioRecorder
-import net.moonbaseone.vera.shared.shield.AndroidNerEngine
-import net.moonbaseone.vera.shared.shield.NerEngine
-import net.moonbaseone.vera.shared.speech.AndroidSpeechToText
-import net.moonbaseone.vera.shared.speech.AndroidTextToSpeech
+import net.moonbaseone.vera.shared.models.SpeechModelStore
+import net.moonbaseone.vera.shared.speech.SherpaSpeechToText
+import net.moonbaseone.vera.shared.speech.SherpaTextToSpeech
 import net.moonbaseone.vera.shared.speech.SpeechToText
 import net.moonbaseone.vera.shared.speech.TextToSpeech
-import net.moonbaseone.vera.shared.translation.AndroidOnDeviceTranslator
+import net.moonbaseone.vera.shared.translation.BergamotOnDeviceTranslator
 import net.moonbaseone.vera.shared.translation.OnDeviceTranslator
 import net.moonbaseone.vera.shared.vault.AndroidSecureKeyStore
 import net.moonbaseone.vera.shared.vault.MedicalRecordStore
@@ -38,16 +40,18 @@ class VeraApplication : Application() {
                     single<MedicalRecordStore> {
                         SqlDelightMedicalRecordStore(createAndroidVeraDatabase(get()))
                     }
-                    single<SpeechToText> { AndroidSpeechToText(get()) }
-                    single<TextToSpeech> { AndroidTextToSpeech(get()) }
-                    single<OnDeviceTranslator> { AndroidOnDeviceTranslator() }
-                    single<NerEngine> { AndroidNerEngine() }
+                    single { SpeechModelStore(get()) }
+                    single<SpeechToText> { SherpaSpeechToText(get()) }
+                    single<TextToSpeech> { SherpaTextToSpeech(get()) }
+                    single<OnDeviceTranslator> { BergamotOnDeviceTranslator(get()) }
                     single<AppointmentAudioRecorder> { AndroidAppointmentAudioRecorder(get()) }
                     single<AppointmentAudioPlayer> { AndroidAppointmentAudioPlayer() }
                     single<LocalePreferenceStore> { AndroidLocalePreferenceStore(get()) }
+                    single<ThemePreferenceStore> { AndroidThemePreferenceStore(get()) }
                 },
             )
         }
         getKoin().get<LocaleController>().bootstrap()
+        getKoin().get<ThemeController>().bootstrap()
     }
 }

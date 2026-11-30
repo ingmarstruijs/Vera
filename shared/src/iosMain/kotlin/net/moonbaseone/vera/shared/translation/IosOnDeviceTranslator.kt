@@ -4,8 +4,8 @@ import net.moonbaseone.vera.shared.failure.TranslationFailure
 import net.moonbaseone.vera.shared.failure.TranslationModelNotDownloadedFailure
 
 /**
- * iOS Shared.framework stub until GoogleMLKit/Translate is linked via CocoaPods.
- * Decoder UI can still show NL glossary; download/translate surface a clear failure.
+ * iOS stub until Bergamot is linked on the Apple host.
+ * Dutch glossary still shows; download and translate report a clear failure.
  */
 class IosOnDeviceTranslator : OnDeviceTranslator {
     override suspend fun isAvailable(): Boolean = false
@@ -17,8 +17,7 @@ class IosOnDeviceTranslator : OnDeviceTranslator {
         onProgress: (Float) -> Unit,
     ): Result<Unit> = Result.failure(
         TranslationFailure(
-            "ML Kit Translate op iOS vereist GoogleMLKit/Translate (CocoaPods). " +
-                "Koppel de pod en vervang IosOnDeviceTranslator.",
+            "Op-apparaat vertaling op iOS is nog niet gekoppeld.",
         ),
     )
 
@@ -30,7 +29,7 @@ class IosOnDeviceTranslator : OnDeviceTranslator {
         if (sourceLanguage == targetLanguage) return Result.success(text)
         return Result.failure(
             TranslationModelNotDownloadedFailure(
-                "Op-apparaat vertaling op iOS is nog niet gekoppeld (CocoaPods ML Kit).",
+                "Op-apparaat vertaling op iOS is nog niet gekoppeld.",
             ),
         )
     }

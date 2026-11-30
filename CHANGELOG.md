@@ -4,8 +4,33 @@ Notable changes to the Vera repository. Dates are UTC.
 
 ## Unreleased
 
+### Changed
+
+- On-device translation uses Bergamot (Firefox Translations models) instead of Google ML Kit. German and French go through English. Models download on the first language switch and stay on the device. This needs an arm64 phone on Android 9 or newer.
+- Read-aloud and speech recognition use Sherpa-ONNX (Piper voices and Whisper) instead of the Google speech engine, so they can run on GrapheneOS after the voice or recognition pack downloads. Appointment notes are read as sentences, with the date in words, in the app language.
+- Android minimum version is 9 (API 28).
+- Speech recognition and read-aloud show what is downloading, a progress bar, and what happens next. If nothing was recognized, the screen says so instead of closing quietly.
+- Appointment notes put recording directly under the date and place, then three tabs: preparation, how you're doing, and my questions.
+- Language choice is on its own Settings page, opened from the header.
+- Care-plan action points use the same compact card as the next appointment. Only the appointment card stays green.
+- On My questions, the empty list and the add-question field are one block. Suggested questions are ways to add one, and a question leaves that list once it is added.
+- Starting a new appointment recording asks before the previous recording is deleted.
+- Contact cards are shorter. The call button sits on the right, smaller and filled.
+- The Later heading on Appointments lines up with the text in the cards below.
+- The next appointment card shows a chevron at the top right.
+- Settings includes appearance: system theme, light, or dark. The choice stays on the device.
+- The header subtitle runs the full width under the top-right buttons, so it is no longer squeezed beside them.
+
+### Removed
+
+- The dictionary no longer shows the note that translation stays on the device.
+- Google ML Kit Translate and Entity Extraction. Name redaction stays on the regex shield (BSN, postal code, email, phone).
+
 ### Fixed
 
+- Appointment-note playback stays on screen and plays the recording. If it cannot start, the screen says so.
+- Listening on How I'm doing waits until the spoken audio has actually played. The voice download follows the file host redirect, so the first listen can finish.
+- How I'm doing reads a saved note aloud with the voice already on the device.
 - Detekt `LoopWithTooManyJumpStatements` in appointment-notes playback progress ticker
 - Hoe het gaat: when on-device speech recognition is missing (e.g. GrapheneOS), fall back to the same mic recording/playback as appointment notes
 - Dark-mode section labels (e.g. “Later” on Afspraken) use on-surface colors so text stays readable

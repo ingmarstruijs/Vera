@@ -59,7 +59,6 @@ object UiCopy {
     val DECODER_SUBTITLE get() = s.decoderSubtitle
     val DECODER_SEARCH_HINT get() = s.decoderSearchHint
     val DECODER_LANGUAGE_LABEL get() = s.decoderLanguageLabel
-    val DECODER_PRIVACY_NOTE get() = s.decoderPrivacyNote
     val DECODER_ACTION_LABEL get() = s.decoderActionLabel
     val DECODER_IKNL_BUTTON get() = s.decoderIknlButton
     val DECODER_TRANSLATION_UNAVAILABLE get() = s.decoderTranslationUnavailable
@@ -133,6 +132,12 @@ object UiCopy {
     val SYMPTOMS_TYPE_HINT get() = s.symptomsTypeHint
     val SYMPTOMS_ADD_TYPED get() = s.symptomsAddTyped
     val SETTINGS_LANGUAGE_LABEL get() = s.settingsLanguageLabel
+    val SETTINGS_TITLE get() = s.settingsTitle
+    val SETTINGS_SUBTITLE get() = s.settingsSubtitle
+    val SETTINGS_THEME_LABEL get() = s.settingsThemeLabel
+    val SETTINGS_THEME_SYSTEM get() = s.settingsThemeSystem
+    val SETTINGS_THEME_LIGHT get() = s.settingsThemeLight
+    val SETTINGS_THEME_DARK get() = s.settingsThemeDark
 
     val POCKET_PREP_TITLE get() = s.pocketPrepTitle
     val POCKET_MY_QUESTIONS get() = s.pocketMyQuestions
@@ -143,14 +148,26 @@ object UiCopy {
     val POCKET_RECORD_START get() = s.pocketRecordStart
     val POCKET_RECORD_STOP get() = s.pocketRecordStop
     val POCKET_PLAY_RECORDING get() = s.pocketPlayRecording
+    val POCKET_PLAYBACK_FAILED get() = s.pocketPlaybackFailed
     val POCKET_SEEK_BACK get() = s.pocketSeekBack
     val POCKET_SEEK_FORWARD get() = s.pocketSeekForward
     val POCKET_DELETE_RECORDING get() = s.pocketDeleteRecording
     val POCKET_DELETE_RECORDING_CONFIRM get() = s.pocketDeleteRecordingConfirm
     val POCKET_DELETE_RECORDING_CONFIRM_ACTION get() = s.pocketDeleteRecordingConfirmAction
+    val POCKET_REPLACE_RECORDING_TITLE get() = s.pocketReplaceRecordingTitle
+    val POCKET_REPLACE_RECORDING_CONFIRM get() = s.pocketReplaceRecordingConfirm
+    val POCKET_REPLACE_RECORDING_ACTION get() = s.pocketReplaceRecordingAction
     val POCKET_NO_SYMPTOMS_HINT get() = s.pocketNoSymptomsHint
     val POCKET_NO_QUESTIONS_HINT get() = s.pocketNoQuestionsHint
     val ADD_TO_POCKET_GUIDE get() = s.addToPocketGuide
     val IN_POCKET_GUIDE get() = s.inPocketGuide
     val PICK_APPOINTMENT_FOR_GUIDE get() = s.pickAppointmentForGuide
+    val SPEECH_DOWNLOADING_RECOGNIZER get() = s.speechDownloadingRecognizer
+    val SPEECH_DOWNLOADING_VOICE get() = s.speechDownloadingVoice
+    val SPEECH_TRANSCRIBING get() = s.speechTranscribing
+    val SPEECH_SPEAKING get() = s.speechSpeaking
+    val SPEECH_NOTHING_HEARD get() = s.speechNothingHeard
+    val SPEECH_DOWNLOAD_FAILED get() = s.speechDownloadFailed
+    val SPEECH_RECOGNIZER_UNAVAILABLE get() = s.speechRecognizerUnavailable
+    val SPEECH_SPEAK_FAILED get() = s.speechSpeakFailed
 }

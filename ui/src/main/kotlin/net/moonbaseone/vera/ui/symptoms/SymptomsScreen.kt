@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import androidx.core.content.ContextCompat
 import net.moonbaseone.vera.shared.symptoms.SymptomEntry
 import net.moonbaseone.vera.shared.symptoms.SymptomsViewModel
 import net.moonbaseone.vera.shared.ui.UiCopy
+import net.moonbaseone.vera.ui.common.SpeechActivityBanner
 import net.moonbaseone.vera.ui.common.SymptomDetailDialog
 import net.moonbaseone.vera.ui.common.SymptomPreviewText
 
@@ -94,6 +96,7 @@ fun SymptomsScreen(viewModel: SymptomsViewModel) {
                 RecordingStopChoices(
                     onSave = viewModel::stopAndSave,
                     onDiscard = viewModel::stopAndDiscard,
+                    saveEnabled = state.downloadProgress == null,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -132,6 +135,11 @@ fun SymptomsScreen(viewModel: SymptomsViewModel) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(it, color = MaterialTheme.colorScheme.error)
         }
+        SpeechActivityBanner(
+            message = state.speechMessage,
+            progress = state.downloadProgress,
+            working = state.speechWorking,
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
         if (state.entries.isEmpty()) {
@@ -160,25 +168,41 @@ fun SymptomRecordSheetContent(
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     var draftTyped by remember { mutableStateOf("") }
+    var sessionSeen by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) viewModel.startListening()
     }
+    LaunchedEffect(state.isListening, state.errorMessage, state.speechMessage) {
+        if (state.isListening) sessionSeen = true
+        val settled = sessionSeen &&
+            !state.isListening &&
+            state.errorMessage == null &&
+            state.speechMessage == null
+        if (settled) onFinished()
+    }
 
     Column(modifier = Modifier.padding(24.dp)) {
         Text(UiCopy.SYMPTOMS_TITLE, style = MaterialTheme.typography.titleLarge)
+        SpeechActivityBanner(
+            message = state.speechMessage,
+            progress = state.downloadProgress,
+            working = state.speechWorking,
+        )
+        state.errorMessage?.let { message ->
+            Text(message, color = MaterialTheme.colorScheme.error)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
         Spacer(modifier = Modifier.height(12.dp))
         if (state.isListening) {
             RecordingStopChoices(
-                onSave = {
-                    viewModel.stopAndSave()
-                    onFinished()
-                },
+                onSave = { viewModel.stopAndSave() },
                 onDiscard = {
                     viewModel.stopAndDiscard()
                     onFinished()
                 },
+                saveEnabled = state.downloadProgress == null,
             )
             if (state.draftText.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -250,10 +274,12 @@ private fun TypedEntryField(
 private fun RecordingStopChoices(
     onSave: () -> Unit,
     onDiscard: () -> Unit,
+    saveEnabled: Boolean,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Button(
             onClick = onSave,
+            enabled = saveEnabled,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),

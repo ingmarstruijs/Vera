@@ -5,8 +5,8 @@ import net.moonbaseone.vera.shared.AppConstants
 /**
  * On-device PII redaction before vault storage / guideline lookups / translation.
  *
- * Deterministic regex rules always run. Optional [ner] (ML Kit / NLTagger)
- * redacts personal names after regex when [shieldWithNer] is used.
+ * Deterministic regex rules always run. Optional [ner] redacts personal names
+ * after regex when [shieldWithNer] is used. Android ships without a NER model.
  */
 class IdentityShieldService(
     private val ner: NerEngine = NoOpNerEngine(),

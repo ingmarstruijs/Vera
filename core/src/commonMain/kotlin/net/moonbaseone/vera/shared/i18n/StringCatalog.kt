@@ -63,7 +63,7 @@ object StringCatalog {
         blueprintIknlSource = "IKNL-richtlijn",
         blueprintNoData = "Geen zorgplangegevens beschikbaar. Importeer een FHIR-rapport.",
         blueprintPlainLanguage = "Moeilijke woorden",
-        blueprintActionPoints = "Actiepunten:",
+        blueprintActionPoints = "Actiepunten",
         blueprintIknlLink = "IKNL Richtlijn raadplegen",
         blueprintScheduledPrefix = "Gepland: ",
         blueprintInstruction = "Wat u moet weten",
@@ -80,9 +80,6 @@ object StringCatalog {
         decoderSubtitle = "Begrijpelijke uitleg van medische termen",
         decoderSearchHint = "Zoek medische term…",
         decoderLanguageLabel = "Doeltaal",
-        decoderPrivacyNote =
-            "Vertaling vindt volledig op uw apparaat plaats. " +
-                "Geen tekst wordt naar externe servers verstuurd.",
         decoderActionLabel = "Actiepunt",
         decoderIknlButton = "IKNL Richtlijn",
         decoderTranslationUnavailable =
@@ -169,19 +166,42 @@ object StringCatalog {
         pocketRecordStart = "Start opname",
         pocketRecordStop = "Stop en sla op",
         pocketPlayRecording = "Opname beluisteren",
+        pocketPlaybackFailed = "Afspelen lukt niet. Neem de afspraak opnieuw op.",
         pocketSeekBack = "10 seconden terug",
         pocketSeekForward = "10 seconden vooruit",
         pocketDeleteRecording = "Opname verwijderen",
         pocketDeleteRecordingConfirm =
             "Weet u zeker dat u deze opname wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
         pocketDeleteRecordingConfirmAction = "Verwijderen",
+        pocketReplaceRecordingTitle = "Vorige opname verwijderen?",
+        pocketReplaceRecordingConfirm =
+            "Er is al een opname. Die wordt verwijderd als u opnieuw opneemt. Dit kan niet ongedaan worden gemaakt.",
+        pocketReplaceRecordingAction = "Verwijderen en opnemen",
         pocketNoSymptomsHint = "Nog niets vastgelegd — typ of spreek in via Hoe het gaat",
         pocketNoQuestionsHint =
             "Nog geen vragen. Typ er hier een, of voeg actiepunten toe vanuit het zorgplan.",
         addToPocketGuide = "Toevoegen aan afspraak notities",
         inPocketGuide = "In notities",
         pickAppointmentForGuide = "Kies een afspraak",
+        speechDownloadingRecognizer =
+            "Spraakherkenning downloaden (ongeveer 116 MB). Dit gebeurt één keer en blijft op dit toestel.",
+        speechDownloadingVoice =
+            "Stem downloaden om voor te lezen (ongeveer 67 MB). Dit gebeurt één keer en blijft op dit toestel.",
+        speechTranscribing = "Bezig met herkennen. Dit kan even duren.",
+        speechSpeaking = "Voorlezen…",
+        speechNothingHeard = "Geen spraak herkend. Spreek opnieuw in, of typ de tekst.",
+        speechDownloadFailed = "Downloaden mislukt. Controleer je internetverbinding en probeer opnieuw.",
+        speechRecognizerUnavailable =
+            "Spraakherkenning is niet beschikbaar. Je opname wordt als geluidsnotitie bewaard.",
+        speechSpeakFailed =
+            "Voorlezen lukt nu niet. Bij de eerste keer is internet nodig om de stem te downloaden.",
         settingsLanguageLabel = "Taal",
+        settingsTitle = "Instellingen",
+        settingsSubtitle = "Woordenboek en voorlezen volgen deze taal.",
+        settingsThemeLabel = "Weergave",
+        settingsThemeSystem = "Systeemthema",
+        settingsThemeLight = "Licht",
+        settingsThemeDark = "Donker",
 
     )
 
@@ -218,7 +238,7 @@ object StringCatalog {
         blueprintIknlSource = "IKNL guideline",
         blueprintNoData = "No care-plan data available. Import a FHIR report.",
         blueprintPlainLanguage = "Difficult words",
-        blueprintActionPoints = "Action points:",
+        blueprintActionPoints = "Action points",
         blueprintIknlLink = "Open IKNL guideline",
         blueprintScheduledPrefix = "Scheduled: ",
         blueprintInstruction = "What you should know",
@@ -235,9 +255,6 @@ object StringCatalog {
         decoderSubtitle = "Medical jargon translated into clear language",
         decoderSearchHint = "Search medical term…",
         decoderLanguageLabel = "Target language",
-        decoderPrivacyNote =
-            "Translation stays fully on your device. " +
-                "No text is sent to external servers.",
         decoderActionLabel = "Action point",
         decoderIknlButton = "IKNL guideline",
         decoderTranslationUnavailable =
@@ -322,19 +339,42 @@ object StringCatalog {
         pocketRecordStart = "Start recording",
         pocketRecordStop = "Stop and save",
         pocketPlayRecording = "Play recording",
+        pocketPlaybackFailed = "Playback failed. Record the appointment again.",
         pocketSeekBack = "Skip back 10 seconds",
         pocketSeekForward = "Skip forward 10 seconds",
         pocketDeleteRecording = "Delete recording",
         pocketDeleteRecordingConfirm =
             "Are you sure you want to delete this recording? This cannot be undone.",
         pocketDeleteRecordingConfirmAction = "Delete",
+        pocketReplaceRecordingTitle = "Delete the previous recording?",
+        pocketReplaceRecordingConfirm =
+            "There is already a recording. It will be deleted if you record again. This cannot be undone.",
+        pocketReplaceRecordingAction = "Delete and record",
         pocketNoSymptomsHint = "Nothing saved yet — type or record via How I'm doing",
         pocketNoQuestionsHint =
             "No questions yet. Type one here, or add action points from the care plan.",
         addToPocketGuide = "Add to appointment notes",
         inPocketGuide = "In notes",
         pickAppointmentForGuide = "Choose an appointment",
+        speechDownloadingRecognizer =
+            "Downloading speech recognition (about 116 MB). This happens once and stays on this device.",
+        speechDownloadingVoice =
+            "Downloading a read-aloud voice (about 67 MB). This happens once and stays on this device.",
+        speechTranscribing = "Turning speech into text. This can take a moment.",
+        speechSpeaking = "Reading aloud…",
+        speechNothingHeard = "No speech recognized. Try again, or type the text.",
+        speechDownloadFailed = "Download failed. Check your internet connection and try again.",
+        speechRecognizerUnavailable =
+            "Speech recognition is unavailable. Your recording will be saved as a voice note.",
+        speechSpeakFailed =
+            "Read-aloud is unavailable right now. The first time needs internet to download the voice.",
         settingsLanguageLabel = "Language",
+        settingsTitle = "Settings",
+        settingsSubtitle = "The dictionary and read-aloud follow this language.",
+        settingsThemeLabel = "Appearance",
+        settingsThemeSystem = "System theme",
+        settingsThemeLight = "Light",
+        settingsThemeDark = "Dark",
 
     )
 
@@ -372,7 +412,7 @@ object StringCatalog {
         blueprintIknlSource = "IKNL-Leitlinie",
         blueprintNoData = "Keine Versorgungsplandaten verfügbar. FHIR-Bericht importieren.",
         blueprintPlainLanguage = "Schwierige Wörter",
-        blueprintActionPoints = "Handlungspunkte:",
+        blueprintActionPoints = "Handlungspunkte",
         blueprintIknlLink = "IKNL-Leitlinie öffnen",
         blueprintScheduledPrefix = "Geplant: ",
         blueprintInstruction = "Was Sie wissen sollten",
@@ -389,9 +429,6 @@ object StringCatalog {
         decoderSubtitle = "Medizinische Fachsprache in klare Sprache übersetzt",
         decoderSearchHint = "Medizinischen Begriff suchen…",
         decoderLanguageLabel = "Zielsprache",
-        decoderPrivacyNote =
-            "Übersetzung bleibt vollständig auf Ihrem Gerät. " +
-                "Kein Text wird an externe Server gesendet.",
         decoderActionLabel = "Handlungspunkt",
         decoderIknlButton = "IKNL-Leitlinie",
         decoderTranslationUnavailable =
@@ -476,19 +513,43 @@ object StringCatalog {
         pocketRecordStart = "Aufnahme starten",
         pocketRecordStop = "Stoppen und speichern",
         pocketPlayRecording = "Aufnahme abspielen",
+        pocketPlaybackFailed = "Wiedergabe fehlgeschlagen. Nehmen Sie den Termin erneut auf.",
         pocketSeekBack = "10 Sekunden zurück",
         pocketSeekForward = "10 Sekunden vor",
         pocketDeleteRecording = "Aufnahme löschen",
         pocketDeleteRecordingConfirm =
             "Möchten Sie diese Aufnahme wirklich löschen? Das kann nicht rückgängig gemacht werden.",
         pocketDeleteRecordingConfirmAction = "Löschen",
+        pocketReplaceRecordingTitle = "Vorherige Aufnahme löschen?",
+        pocketReplaceRecordingConfirm =
+            "Es gibt schon eine Aufnahme. Sie wird gelöscht, wenn Sie erneut aufnehmen. Das kann nicht rückgängig gemacht werden.",
+        pocketReplaceRecordingAction = "Löschen und aufnehmen",
         pocketNoSymptomsHint = "Noch nichts erfasst — tippen oder einsprechen über Wie es mir geht",
         pocketNoQuestionsHint =
             "Noch keine Fragen. Tippen Sie hier eine, oder fügen Sie Handlungspunkte aus dem Versorgungsplan hinzu.",
         addToPocketGuide = "Zu Terminnotizen hinzufügen",
         inPocketGuide = "In Notizen",
         pickAppointmentForGuide = "Termin wählen",
+        speechDownloadingRecognizer =
+            "Spracherkennung wird heruntergeladen (etwa 116 MB). Das passiert einmal und bleibt auf diesem Gerät.",
+        speechDownloadingVoice =
+            "Stimme zum Vorlesen wird heruntergeladen (etwa 67 MB). Das passiert einmal und bleibt auf diesem Gerät.",
+        speechTranscribing = "Sprache wird erkannt. Das kann einen Moment dauern.",
+        speechSpeaking = "Wird vorgelesen…",
+        speechNothingHeard = "Keine Sprache erkannt. Sprechen Sie erneut, oder tippen Sie den Text.",
+        speechDownloadFailed =
+            "Download fehlgeschlagen. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.",
+        speechRecognizerUnavailable =
+            "Spracherkennung ist nicht verfügbar. Die Aufnahme wird als Sprachnotiz gespeichert.",
+        speechSpeakFailed =
+            "Vorlesen ist gerade nicht möglich. Beim ersten Mal wird die Stimme über das Internet geladen.",
         settingsLanguageLabel = "Sprache",
+        settingsTitle = "Einstellungen",
+        settingsSubtitle = "Wörterbuch und Vorlesen folgen dieser Sprache.",
+        settingsThemeLabel = "Darstellung",
+        settingsThemeSystem = "Systemdesign",
+        settingsThemeLight = "Hell",
+        settingsThemeDark = "Dunkel",
 
     )
 
@@ -526,7 +587,7 @@ object StringCatalog {
         blueprintIknlSource = "Recommandation IKNL",
         blueprintNoData = "Aucune donnée de plan de soins. Importez un rapport FHIR.",
         blueprintPlainLanguage = "Mots difficiles",
-        blueprintActionPoints = "Points d’action :",
+        blueprintActionPoints = "Points d’action",
         blueprintIknlLink = "Consulter la recommandation IKNL",
         blueprintScheduledPrefix = "Prévu : ",
         blueprintInstruction = "Ce que vous devez savoir",
@@ -543,9 +604,6 @@ object StringCatalog {
         decoderSubtitle = "Jargon médical traduit en langage accessible",
         decoderSearchHint = "Rechercher un terme médical…",
         decoderLanguageLabel = "Langue cible",
-        decoderPrivacyNote =
-            "La traduction reste entièrement sur votre appareil. " +
-                "Aucun texte n’est envoyé à des serveurs externes.",
         decoderActionLabel = "Point d’action",
         decoderIknlButton = "Recommandation IKNL",
         decoderTranslationUnavailable =
@@ -631,19 +689,43 @@ object StringCatalog {
         pocketRecordStart = "Démarrer l'enregistrement",
         pocketRecordStop = "Arrêter et enregistrer",
         pocketPlayRecording = "Écouter l'enregistrement",
+        pocketPlaybackFailed = "La lecture a échoué. Enregistrez à nouveau le rendez-vous.",
         pocketSeekBack = "Reculer de 10 secondes",
         pocketSeekForward = "Avancer de 10 secondes",
         pocketDeleteRecording = "Supprimer l'enregistrement",
         pocketDeleteRecordingConfirm =
             "Voulez-vous vraiment supprimer cet enregistrement ? Cette action est définitive.",
         pocketDeleteRecordingConfirmAction = "Supprimer",
+        pocketReplaceRecordingTitle = "Supprimer l'enregistrement précédent ?",
+        pocketReplaceRecordingConfirm =
+            "Il y a déjà un enregistrement. Il sera supprimé si vous enregistrez à nouveau. Cette action est définitive.",
+        pocketReplaceRecordingAction = "Supprimer et enregistrer",
         pocketNoSymptomsHint = "Rien encore — tapez ou dictez via Comment ça va",
         pocketNoQuestionsHint =
             "Pas encore de questions. Saisissez-en une ici, ou ajoutez des points d'action depuis le plan de soins.",
         addToPocketGuide = "Ajouter aux notes de rendez-vous",
         inPocketGuide = "Dans les notes",
         pickAppointmentForGuide = "Choisir un rendez-vous",
+        speechDownloadingRecognizer =
+            "Téléchargement de la reconnaissance vocale (environ 116 Mo). Une seule fois, ensuite elle reste sur cet appareil.",
+        speechDownloadingVoice =
+            "Téléchargement de la voix (environ 67 Mo). Une seule fois, ensuite elle reste sur cet appareil.",
+        speechTranscribing = "Transcription en cours. Cela peut prendre un moment.",
+        speechSpeaking = "Lecture en cours…",
+        speechNothingHeard = "Aucune voix reconnue. Réessayez, ou saisissez le texte.",
+        speechDownloadFailed =
+            "Échec du téléchargement. Vérifiez la connexion et réessayez.",
+        speechRecognizerUnavailable =
+            "La reconnaissance vocale n'est pas disponible. L'enregistrement sera gardé comme note audio.",
+        speechSpeakFailed =
+            "La lecture est indisponible pour le moment. La première fois, internet est nécessaire pour télécharger la voix.",
         settingsLanguageLabel = "Langue",
+        settingsTitle = "Réglages",
+        settingsSubtitle = "Le dictionnaire et la lecture suivent cette langue.",
+        settingsThemeLabel = "Apparence",
+        settingsThemeSystem = "Thème du système",
+        settingsThemeLight = "Clair",
+        settingsThemeDark = "Sombre",
 
     )
 }

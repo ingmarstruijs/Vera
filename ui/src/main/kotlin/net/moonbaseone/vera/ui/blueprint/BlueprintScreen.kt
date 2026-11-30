@@ -495,30 +495,12 @@ private fun EventDetailPanel(
                         .map { item -> "careplan:${event.id}" to item }
                 }
                 if (actionRows.isNotEmpty()) {
-                    Text(UiCopy.BLUEPRINT_ACTION_POINTS, style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    actionRows.forEach { (source, item) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 6.dp),
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            Icon(
-                                Icons.Outlined.CheckCircle,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(item, style = MaterialTheme.typography.bodySmall)
-                                AddToPocketGuideButton(
-                                    actionSource = source,
-                                    actionText = item,
-                                )
-                            }
-                        }
+                    actionRows.forEachIndexed { index, (source, item) ->
+                        if (index > 0) Spacer(modifier = Modifier.height(8.dp))
+                        AddToPocketGuideButton(
+                            actionSource = source,
+                            actionText = item,
+                        )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                 }

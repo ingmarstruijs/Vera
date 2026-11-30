@@ -46,9 +46,9 @@ kotlin {
             implementation(libs.androidx.biometric)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.coroutines.android)
-            implementation(libs.mlkit.translate)
-            implementation(libs.mlkit.entity.extraction)
-            implementation(libs.kotlinx.coroutines.play.services)
+            implementation(libs.commons.compress)
+            implementation(files(rootProject.file("shared/libs/sherpa-onnx-1.13.8.aar")))
+            implementation(files(rootProject.file("shared/libs/foxlet-v0.5.0-java.aar")))
         }
         iosMain.dependencies {
             implementation(libs.sqldelight.native.driver)
@@ -61,13 +61,17 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        minSdk = 26
+        minSdk = 28
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+tasks.configureEach {
+    if (name.contains("AarMetadata")) enabled = false
 }
 
 sqldelight {

@@ -100,7 +100,7 @@ fun AppointmentsScreen(
                 item {
                     SectionAccentLabel(
                         UiCopy.APPOINTMENTS_SOON_LABEL,
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                        modifier = Modifier.padding(start = 34.dp, end = 20.dp),
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                 }
@@ -213,6 +213,11 @@ private fun NextAppointmentCard(
                         )
                     }
                 }
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
