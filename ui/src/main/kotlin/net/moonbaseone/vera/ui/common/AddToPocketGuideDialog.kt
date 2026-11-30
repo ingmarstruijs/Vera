@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,9 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import net.moonbaseone.vera.shared.appointments.AppointmentSummary
 import net.moonbaseone.vera.shared.appointments.toSummary
@@ -53,24 +52,19 @@ fun AddToPocketGuideButton(
         appointments = carePlanRepository.fetchAppointments().map { it.toSummary() }
     }
 
-    if (linkedLabel != null) {
-        Text(
-            "${UiCopy.IN_POCKET_GUIDE}: $linkedLabel",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = modifier.padding(top = 2.dp),
-        )
+    val link = if (linkedLabel != null) {
+        "${UiCopy.IN_POCKET_GUIDE}: $linkedLabel"
     } else {
-        Text(
-            UiCopy.ADD_TO_POCKET_GUIDE,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = modifier
-                .semantics { role = Role.Button }
-                .clickable { showPicker = true }
-                .padding(top = 2.dp, bottom = 2.dp),
-        )
+        UiCopy.ADD_TO_POCKET_GUIDE
     }
+    CompactLinkCard(
+        title = UiCopy.BLUEPRINT_ACTION_POINTS,
+        body = actionText,
+        link = link,
+        icon = Icons.Outlined.CheckCircle,
+        onClick = if (linkedLabel == null) ({ showPicker = true }) else null,
+        modifier = modifier,
+    )
 
     if (showPicker) {
         AlertDialog(

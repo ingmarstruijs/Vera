@@ -22,10 +22,10 @@ sdk.dir=/path/to/Android/Sdk
 | App shell | `androidApp/` |
 | Shared UI | `ui/` (Compose Material 3) |
 | applicationId | `net.moonbaseone.vera` |
-| minSdk | 26 |
+| minSdk | 28 |
 | compileSdk / targetSdk | 35 |
 
-Permissions (see `androidApp/src/main/AndroidManifest.xml`): biometric unlock, and mic/speech for symptoms and appointment recording.
+Permissions (see `androidApp/src/main/AndroidManifest.xml`): biometric unlock, microphone for symptoms and appointment recording, and internet for the one-time download of on-device speech and translation models.
 
 Logic: `:shared` / `:core`. Screens: `:ui`.
 

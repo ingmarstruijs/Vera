@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.MicNone
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +81,7 @@ import net.moonbaseone.vera.ui.common.SoftScreenBackground
 import net.moonbaseone.vera.ui.contacts.ContactsScreen
 import net.moonbaseone.vera.ui.decoder.DecoderScreen
 import net.moonbaseone.vera.ui.pocket.PocketGuideScreen
+import net.moonbaseone.vera.ui.settings.SettingsScreen
 import net.moonbaseone.vera.ui.symptoms.SymptomRecordSheetContent
 import net.moonbaseone.vera.ui.symptoms.SymptomsScreen
 import org.koin.compose.getKoin
@@ -112,6 +114,8 @@ fun AppShell(
     val route = currentDestination?.route
     val onPocketRoute = route?.startsWith("pocketGuide") == true
     val onSymptomsRoute = route == AppDestination.Symptoms.route
+    val onSettingsRoute = route == AppDestination.Settings.route
+    val onPushedRoute = onSymptomsRoute || onSettingsRoute
     var showRecordSheet by remember { mutableStateOf(false) }
     var showDatasetPicker by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -122,6 +126,7 @@ fun AppShell(
         AppDestination.Appointments.route -> UiCopy.APPOINTMENTS_TITLE
         AppDestination.Contacts.route -> UiCopy.APPOINTMENTS_CONTACTS_TITLE
         AppDestination.Symptoms.route -> UiCopy.SYMPTOMS_TITLE
+        AppDestination.Settings.route -> UiCopy.SETTINGS_TITLE
         else -> UiCopy.APP_NAME
     }
     val headerSubtitle = when (route) {
@@ -129,6 +134,7 @@ fun AppShell(
         AppDestination.Decoder.route -> UiCopy.DECODER_SUBTITLE
         AppDestination.Appointments.route -> UiCopy.APPOINTMENTS_NEXT_LABEL
         AppDestination.Contacts.route -> UiCopy.APPOINTMENTS_CONTACTS_SUBTITLE
+        AppDestination.Settings.route -> UiCopy.SETTINGS_SUBTITLE
         else -> null
     }
     // Debug builds only: long-press the care-plan title to switch demo datasets.
@@ -141,7 +147,7 @@ fun AppShell(
         Modifier
     }
 
-    fun closeSymptoms() {
+    fun closePushed() {
         if (!navController.popBackStack()) {
             navController.navigate(AppDestination.CarePlan.route) {
                 launchSingleTop = true
@@ -149,7 +155,7 @@ fun AppShell(
         }
     }
 
-    BackHandler(enabled = onSymptomsRoute) { closeSymptoms() }
+    BackHandler(enabled = onPushedRoute) { closePushed() }
 
     if (isDebug && showDatasetPicker) {
         DebugDatasetPickerDialog(
@@ -217,10 +223,10 @@ fun AppShell(
                         title = headerTitle,
                         subtitle = headerSubtitle,
                         titleModifier = titleModifier,
-                        showClose = onSymptomsRoute,
-                        onClose = { closeSymptoms() },
+                        showClose = onPushedRoute,
+                        onClose = { closePushed() },
                         actions = {
-                            if (!onSymptomsRoute) {
+                            if (!onPushedRoute) {
                                 SoftRoundIconButton(
                                     icon = Icons.Outlined.MicNone,
                                     contentDescription = UiCopy.SYMPTOMS_RECORD_CTA,
@@ -235,13 +241,22 @@ fun AppShell(
                                         }
                                     },
                                 )
+                                SoftRoundIconButton(
+                                    icon = Icons.Outlined.Settings,
+                                    contentDescription = UiCopy.SETTINGS_TITLE,
+                                    onClick = {
+                                        navController.navigate(AppDestination.Settings.route) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                )
                             }
                         },
                     )
                 }
             },
             bottomBar = {
-                if (!onPocketRoute && !onSymptomsRoute) {
+                if (!onPocketRoute && !onPushedRoute) {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)) {
                         tabs.forEach { tab ->
                             val selected =
@@ -307,6 +322,9 @@ fun AppShell(
                 }
                 composable(AppDestination.Symptoms.route) {
                     SymptomsScreen(viewModel = symptomsViewModel)
+                }
+                composable(AppDestination.Settings.route) {
+                    SettingsScreen()
                 }
                 composable(
                     route = AppDestination.PocketGuide.routePattern,

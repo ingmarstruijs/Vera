@@ -17,7 +17,6 @@ import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,8 +45,6 @@ import net.moonbaseone.vera.ui.common.SoftIconCircle
 import net.moonbaseone.vera.ui.theme.errorBannerBackground
 import net.moonbaseone.vera.ui.theme.lavenderWash
 import net.moonbaseone.vera.ui.theme.mintWash
-import net.moonbaseone.vera.ui.theme.sentinelAccent
-import net.moonbaseone.vera.ui.theme.sentinelBackground
 import net.moonbaseone.vera.ui.theme.warningBannerBackground
 import net.moonbaseone.vera.ui.theme.warningBannerForeground
 import net.moonbaseone.vera.ui.util.openExternalUrl
@@ -61,8 +58,6 @@ fun DecoderScreen(viewModel: DecoderViewModel) {
     ) {
         item {
             Spacer(modifier = Modifier.height(4.dp))
-            PrivacyNote(modifier = Modifier.padding(horizontal = 20.dp))
-            Spacer(modifier = Modifier.height(12.dp))
         }
 
         item {
@@ -138,34 +133,6 @@ private fun StatusBanner(message: String, background: Color, foreground: Color) 
             style = MaterialTheme.typography.bodySmall,
             color = foreground,
         )
-    }
-}
-
-@Composable
-private fun PrivacyNote(modifier: Modifier = Modifier) {
-    val accent = sentinelAccent()
-    Surface(
-        color = sentinelBackground(),
-        shape = RoundedCornerShape(12.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SoftIconCircle(
-                icon = Icons.Outlined.Shield,
-                size = 28.dp,
-                wash = mintWash(),
-                tint = accent,
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                UiCopy.DECODER_PRIVACY_NOTE,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
     }
 }
 

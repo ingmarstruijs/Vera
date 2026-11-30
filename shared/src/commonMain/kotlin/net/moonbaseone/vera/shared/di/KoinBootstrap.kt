@@ -14,6 +14,9 @@ import net.moonbaseone.vera.shared.fhir.UnsupportedFhirClient
 import net.moonbaseone.vera.shared.i18n.InMemoryLocalePreferenceStore
 import net.moonbaseone.vera.shared.i18n.LocaleController
 import net.moonbaseone.vera.shared.i18n.LocalePreferenceStore
+import net.moonbaseone.vera.shared.theme.InMemoryThemePreferenceStore
+import net.moonbaseone.vera.shared.theme.ThemeController
+import net.moonbaseone.vera.shared.theme.ThemePreferenceStore
 import net.moonbaseone.vera.shared.navigation.AppNavigator
 import net.moonbaseone.vera.shared.navigation.DefaultAppNavigator
 import net.moonbaseone.vera.shared.pocket.AppointmentAudioPlayer
@@ -69,6 +72,8 @@ fun coreModule(): Module = module {
     single<PocketGuideStore> { InMemoryPocketGuideStore() }
     single<LocalePreferenceStore> { InMemoryLocalePreferenceStore() }
     single { LocaleController(preferenceStore = get()) }
+    single<ThemePreferenceStore> { InMemoryThemePreferenceStore() }
+    single { ThemeController(preferenceStore = get()) }
 }
 
 fun vaultModule(): Module = module {

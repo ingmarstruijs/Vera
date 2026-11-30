@@ -1,8 +1,13 @@
 package net.moonbaseone.vera.audio
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.MediaRecorder
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import java.util.concurrent.CountDownLatch
 import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -76,55 +81,46 @@ class AndroidAppointmentAudioRecorder(
 }
 
 class AndroidAppointmentAudioPlayer : AppointmentAudioPlayer {
+    private val audioThread = HandlerThread("vera-appointment-playback").apply { start() }
+    private val handler = Handler(audioThread.looper)
     private var player: MediaPlayer? = null
 
     override fun isAvailable(): Boolean = true
 
     override suspend fun prepare(path: String): Result<Long> = withContext(Dispatchers.IO) {
-        runCatching {
-            releasePlayer()
-            val mp = MediaPlayer().apply {
-                setDataSource(path)
-                prepare()
-            }
-            player = mp
-            mp.duration.toLong().coerceAtLeast(0L)
-        }
+        runCatching { onPlayer { open(path) } }
     }
 
-    override fun play() {
-        val mp = player ?: return
-        if (!mp.isPlaying) {
-            try {
-                mp.start()
-            } catch (_: Exception) {
-            }
+    override fun play(): Boolean = runCatching {
+        onPlayer {
+            val mp = player ?: return@onPlayer false
+            if (!mp.isPlaying) mp.start()
+            true
         }
-    }
+    }.getOrDefault(false)
 
     override fun pause() {
-        try {
-            if (player?.isPlaying == true) player?.pause()
-        } catch (_: Exception) {
-        }
+        runCatching { onPlayer { if (player?.isPlaying == true) player?.pause() } }
     }
 
     override fun stop() {
-        try {
-            player?.let { mp ->
-                if (mp.isPlaying) mp.pause()
-                mp.seekTo(0)
+        runCatching {
+            onPlayer {
+                player?.let { mp ->
+                    if (mp.isPlaying) mp.pause()
+                    mp.seekTo(0)
+                }
             }
-        } catch (_: Exception) {
         }
     }
 
     override fun seekTo(positionMs: Long) {
-        try {
-            val mp = player ?: return
-            val clamped = positionMs.toInt().coerceIn(0, mp.duration.coerceAtLeast(0))
-            mp.seekTo(clamped)
-        } catch (_: Exception) {
+        runCatching {
+            onPlayer {
+                val mp = player ?: return@onPlayer
+                val clamped = positionMs.toInt().coerceIn(0, mp.duration.coerceAtLeast(0))
+                mp.seekTo(clamped)
+            }
         }
     }
 
@@ -132,31 +128,22 @@ class AndroidAppointmentAudioPlayer : AppointmentAudioPlayer {
         seekTo(getPositionMs() + deltaMs)
     }
 
-    override fun getPositionMs(): Long =
-        try {
-            player?.currentPosition?.toLong() ?: 0L
-        } catch (_: Exception) {
-            0L
-        }
+    override fun getPositionMs(): Long = runCatching {
+        onPlayer { player?.currentPosition?.toLong() ?: 0L }
+    }.getOrDefault(0L)
 
-    override fun getDurationMs(): Long =
-        try {
-            player?.duration?.toLong()?.coerceAtLeast(0L) ?: 0L
-        } catch (_: Exception) {
-            0L
-        }
+    override fun getDurationMs(): Long = runCatching {
+        onPlayer { player?.duration?.toLong()?.coerceAtLeast(0L) ?: 0L }
+    }.getOrDefault(0L)
 
-    override fun isPlaying(): Boolean =
-        try {
-            player?.isPlaying == true
-        } catch (_: Exception) {
-            false
-        }
+    override fun isPlaying(): Boolean = runCatching {
+        onPlayer { player?.isPlaying == true }
+    }.getOrDefault(false)
 
     override suspend fun play(path: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             prepare(path).getOrThrow()
-            play()
+            if (!play()) error("Playback failed")
             while (isPlaying()) {
                 delay(100)
             }
@@ -165,7 +152,26 @@ class AndroidAppointmentAudioPlayer : AppointmentAudioPlayer {
         }
     }
 
+    private fun open(path: String): Long {
+        releaseOnThread()
+        val mp = MediaPlayer()
+        mp.setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build(),
+        )
+        mp.setDataSource(path)
+        mp.prepare()
+        player = mp
+        return mp.duration.toLong().coerceAtLeast(0L)
+    }
+
     private fun releasePlayer() {
+        onPlayer { releaseOnThread() }
+    }
+
+    private fun releaseOnThread() {
         try {
             player?.stop()
         } catch (_: Exception) {
@@ -176,5 +182,25 @@ class AndroidAppointmentAudioPlayer : AppointmentAudioPlayer {
         } finally {
             player = null
         }
+    }
+
+    private fun <T> onPlayer(block: () -> T): T {
+        if (Looper.myLooper() == audioThread.looper) return block()
+        val box = arrayOfNulls<Any>(1)
+        val failure = arrayOfNulls<Throwable>(1)
+        val latch = CountDownLatch(1)
+        handler.post {
+            try {
+                box[0] = block()
+            } catch (error: Throwable) {
+                failure[0] = error
+            } finally {
+                latch.countDown()
+            }
+        }
+        latch.await()
+        failure[0]?.let { throw it }
+        @Suppress("UNCHECKED_CAST")
+        return box[0] as T
     }
 }

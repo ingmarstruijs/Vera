@@ -19,7 +19,7 @@ interface AppointmentAudioPlayer {
     fun isAvailable(): Boolean
     /** Loads [path] without starting playback; returns duration in ms. */
     suspend fun prepare(path: String): Result<Long>
-    fun play()
+    fun play(): Boolean
     fun pause()
     fun stop()
     fun seekTo(positionMs: Long)
@@ -70,8 +70,9 @@ class FakeAppointmentAudioPlayer : AppointmentAudioPlayer {
         return Result.success(durationMs)
     }
 
-    override fun play() {
+    override fun play(): Boolean {
         playing = true
+        return true
     }
 
     override fun pause() {

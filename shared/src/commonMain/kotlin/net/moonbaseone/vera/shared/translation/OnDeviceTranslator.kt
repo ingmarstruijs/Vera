@@ -4,7 +4,7 @@ import net.moonbaseone.vera.shared.failure.TranslationFailure
 import net.moonbaseone.vera.shared.failure.TranslationModelNotDownloadedFailure
 
 /**
- * Platform on-device translation engine (ML Kit on Android; stub / Apple bridge on iOS).
+ * Platform on-device translation engine (Bergamot on Android; stub on iOS).
  * Medical text must be PII-shielded by [LocalTranslationService] before calling [translate].
  */
 interface OnDeviceTranslator {

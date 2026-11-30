@@ -12,6 +12,7 @@ sealed class AppDestination(val route: String) {
     data object Appointments : AppDestination("appointments")
     data object Contacts : AppDestination("contacts")
     data object Symptoms : AppDestination("symptoms")
+    data object Settings : AppDestination("settings")
     data class PocketGuide(val appointmentId: String) :
         AppDestination("pocketGuide/$appointmentId") {
         companion object {
@@ -35,6 +36,7 @@ sealed class AppDestination(val route: String) {
             route == Appointments.route -> Appointments
             route == Contacts.route -> Contacts
             route == Symptoms.route -> Symptoms
+            route == Settings.route -> Settings
             // Legacy P5 route alias
             route == "timeline" -> CarePlan
             route.startsWith("pocketGuide/") -> {

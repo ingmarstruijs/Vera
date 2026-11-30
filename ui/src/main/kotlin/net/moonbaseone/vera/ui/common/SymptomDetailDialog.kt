@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.moonbaseone.vera.shared.ui.UiCopy
@@ -65,6 +66,8 @@ fun SymptomPreviewText(
     modifier: Modifier = Modifier,
     createdAtMillis: Long = 0L,
     maxLines: Int = 2,
+    timeStyle: TextStyle = MaterialTheme.typography.labelSmall,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
     val whenLabel = formatSymptomWhen(createdAtMillis)
     Column(
@@ -78,7 +81,7 @@ fun SymptomPreviewText(
         if (whenLabel.isNotBlank()) {
             Text(
                 whenLabel,
-                style = MaterialTheme.typography.labelSmall,
+                style = timeStyle,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -87,7 +90,7 @@ fun SymptomPreviewText(
         }
         Text(
             text,
-            style = MaterialTheme.typography.bodyMedium,
+            style = textStyle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,

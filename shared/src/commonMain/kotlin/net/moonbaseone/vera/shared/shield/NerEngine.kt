@@ -4,7 +4,7 @@ import net.moonbaseone.vera.shared.AppConstants
 
 /**
  * Optional on-device NER for personal names / addresses beyond regex rules.
- * Android: ML Kit Entity Extraction; iOS: NLTagger.
+ * Android uses [NoOpNerEngine]. iOS may use NLTagger.
  */
 interface NerEngine {
     suspend fun initialise(): Result<Unit>

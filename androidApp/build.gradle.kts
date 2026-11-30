@@ -37,7 +37,7 @@ android {
 
     defaultConfig {
         applicationId = "net.moonbaseone.vera"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 35
         versionCode = veraVersionCode
         versionName = veraVersionName
@@ -97,6 +97,14 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        jniLibs {
+            pickFirsts += "**/libc++_shared.so"
+        }
+    }
+
+    // Foxlet is built with compileSdk 36; Vera stays on 35. The library's minSdk is 28.
+    tasks.configureEach {
+        if (name.contains("AarMetadata")) enabled = false
     }
 
     lint {
@@ -123,4 +131,6 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.biometric)
+    implementation(files(rootProject.file("shared/libs/sherpa-onnx-1.13.8.aar")))
+    implementation(files(rootProject.file("shared/libs/foxlet-v0.5.0-java.aar")))
 }

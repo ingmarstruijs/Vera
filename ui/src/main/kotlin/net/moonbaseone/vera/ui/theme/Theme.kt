@@ -7,13 +7,16 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import net.moonbaseone.vera.shared.theme.ThemeChoice
 import net.moonbaseone.vera.shared.ui.DesignTokens
 
 private val PrimaryTeal = Color(DesignTokens.PRIMARY_GREEN)
@@ -108,11 +111,19 @@ private val VeraTypography = Typography(
     ),
 )
 
+/** True when Vera is drawing the dark palette, including an explicit Light or Dark choice. */
+val LocalVeraDarkTheme = staticCompositionLocalOf { false }
+
 @Composable
 fun VeraTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeChoice: ThemeChoice = ThemeChoice.System,
     content: @Composable () -> Unit,
 ) {
+    val darkTheme = when (themeChoice) {
+        ThemeChoice.System -> isSystemInDarkTheme()
+        ThemeChoice.Light -> false
+        ThemeChoice.Dark -> true
+    }
     val colorScheme = if (darkTheme) DarkColors else LightColors
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -124,59 +135,64 @@ fun VeraTheme(
             }
         }
     }
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = VeraTypography,
-        content = content,
-    )
+    CompositionLocalProvider(LocalVeraDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = VeraTypography,
+            content = content,
+        )
+    }
 }
 
 @Composable
+private fun veraInDarkTheme(): Boolean = LocalVeraDarkTheme.current
+
+@Composable
 fun statusColor(fhirStatus: String?): Color =
-    Color(DesignTokens.statusColorArgb(fhirStatus, dark = isSystemInDarkTheme()))
+    Color(DesignTokens.statusColorArgb(fhirStatus, dark = veraInDarkTheme()))
 
 @Composable
 fun warningBannerBackground(): Color =
     Color(
-        if (isSystemInDarkTheme()) DesignTokens.BANNER_WARNING_BG_DARK
+        if (veraInDarkTheme()) DesignTokens.BANNER_WARNING_BG_DARK
         else DesignTokens.BANNER_WARNING_BG,
     )
 
 @Composable
 fun warningBannerForeground(): Color =
-    Color(if (isSystemInDarkTheme()) DesignTokens.AMBER_DARK else DesignTokens.AMBER)
+    Color(if (veraInDarkTheme()) DesignTokens.AMBER_DARK else DesignTokens.AMBER)
 
 @Composable
 fun errorBannerBackground(): Color =
     Color(
-        if (isSystemInDarkTheme()) DesignTokens.BANNER_ERROR_BG_DARK
+        if (veraInDarkTheme()) DesignTokens.BANNER_ERROR_BG_DARK
         else DesignTokens.BANNER_ERROR_BG,
     )
 
 @Composable
 fun sentinelBackground(): Color =
     Color(
-        if (isSystemInDarkTheme()) DesignTokens.SENTINEL_BG_DARK
+        if (veraInDarkTheme()) DesignTokens.SENTINEL_BG_DARK
         else DesignTokens.SENTINEL_BG,
     )
 
 @Composable
 fun sentinelAccent(): Color =
     Color(
-        if (isSystemInDarkTheme()) DesignTokens.SENTINEL_GREEN_DARK
+        if (veraInDarkTheme()) DesignTokens.SENTINEL_GREEN_DARK
         else DesignTokens.SENTINEL_GREEN,
     )
 
 @Composable
 fun mintWash(): Color =
     Color(
-        if (isSystemInDarkTheme()) DesignTokens.PRIMARY_CONTAINER_DARK
+        if (veraInDarkTheme()) DesignTokens.PRIMARY_CONTAINER_DARK
         else DesignTokens.SURFACE_MINT,
     )
 
 @Composable
 fun lavenderWash(): Color =
     Color(
-        if (isSystemInDarkTheme()) DesignTokens.ACCENT_PURPLE_CONTAINER_DARK
+        if (veraInDarkTheme()) DesignTokens.ACCENT_PURPLE_CONTAINER_DARK
         else DesignTokens.SURFACE_LAVENDER,
     )
