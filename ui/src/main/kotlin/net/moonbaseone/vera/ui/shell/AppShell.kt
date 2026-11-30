@@ -385,7 +385,7 @@ private fun LocaleSwitchProgressDialog(
     )
 }
 
-/** Single app header: title + subtitle left, actions right — one visual band. */
+/** Title and actions share the top row. The subtitle uses the full width underneath. */
 @Composable
 private fun VeraAppHeader(
     title: String,
@@ -395,45 +395,50 @@ private fun VeraAppHeader(
     onClose: () -> Unit,
     actions: @Composable RowScope.() -> Unit,
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(start = 20.dp, end = 16.dp, top = 6.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (showClose) {
-            SoftRoundIconButton(
-                icon = Icons.Outlined.Close,
-                contentDescription = UiCopy.APPOINTMENTS_CLOSE_FULL,
-                onClick = onClose,
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (showClose) {
+                SoftRoundIconButton(
+                    icon = Icons.Outlined.Close,
+                    contentDescription = UiCopy.APPOINTMENTS_CLOSE_FULL,
+                    onClick = onClose,
+                )
+            }
             Text(
                 title,
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = titleModifier.semantics { heading() },
+                modifier = Modifier
+                    .weight(1f)
+                    .then(titleModifier)
+                    .semantics { heading() },
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = actions,
-        )
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = if (showClose) Modifier.padding(start = 52.dp) else Modifier,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

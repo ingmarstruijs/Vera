@@ -19,6 +19,7 @@ Notable changes to the Vera repository. Dates are UTC.
 - The Later heading on Appointments lines up with the text in the cards below.
 - The next appointment card shows a chevron at the top right.
 - Settings includes appearance: system theme, light, or dark. The choice stays on the device.
+- The header subtitle runs the full width under the top-right buttons, so it is no longer squeezed beside them.
 
 ### Removed
 
