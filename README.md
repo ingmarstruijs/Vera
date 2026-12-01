@@ -18,6 +18,20 @@ Kotlin Multiplatform (`:core` / `:shared`) + shared Compose UI (`:ui`). Android 
 
 Debug builds: long-press the care-plan title to switch demo datasets.
 
+<p align="center">
+  <a href="docs/screenshots/zorgplan.png"><img src="docs/screenshots/zorgplan.png" alt="Zorgplan — care-plan timeline" width="180"></a>
+  &nbsp;
+  <a href="docs/screenshots/woordenboek.png"><img src="docs/screenshots/woordenboek.png" alt="Woordenboek — on-device jargon" width="180"></a>
+  &nbsp;
+  <a href="docs/screenshots/afspraken.png"><img src="docs/screenshots/afspraken.png" alt="Afspraken — appointment navigator" width="180"></a>
+  &nbsp;
+  <a href="docs/screenshots/contact.png"><img src="docs/screenshots/contact.png" alt="Contact — care-team phones" width="180"></a>
+</p>
+
+<p align="center">
+  <sub>Zorgplan · Woordenboek · Afspraken · Contact. Tap a screenshot for the full image.</sub>
+</p>
+
 ## Layout
 
 ```
