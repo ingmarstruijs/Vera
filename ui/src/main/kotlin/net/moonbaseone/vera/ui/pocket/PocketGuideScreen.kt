@@ -216,7 +216,13 @@ fun PocketGuideScreen(
                     .padding(padding),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Spacer(modifier = Modifier.height(48.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+                SpeechActivityBanner(
+                    message = state.speechMessage,
+                    progress = state.downloadProgress,
+                    working = state.speechWorking,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
                 CircularProgressIndicator()
             }
             return@Scaffold
@@ -266,9 +272,9 @@ fun PocketGuideScreen(
                 SectionTitle(UiCopy.POCKET_RECORD_TITLE)
                 if (state.isRecording) {
                     Text(
-                        UiCopy.APPOINTMENTS_VOICE_LISTENING,
+                        UiCopy.SPEECH_RECORDING,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(DesignTokens.ERROR_RED),
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }

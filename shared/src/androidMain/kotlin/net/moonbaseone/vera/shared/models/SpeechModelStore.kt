@@ -2,11 +2,23 @@ package net.moonbaseone.vera.shared.models
 
 import android.content.Context
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+import net.moonbaseone.vera.shared.speech.SpeechInstallUpdate
+import java.util.concurrent.ConcurrentHashMap
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.File
@@ -23,7 +35,15 @@ class SpeechModelStore(
     context: Context,
 ) {
     private val root = File(context.filesDir, "vera-speech")
-    private val mutex = Mutex()
+    private val gates = ConcurrentHashMap<String, Mutex>()
+    private val jobs = ConcurrentHashMap<String, Deferred<Boolean>>()
+
+    /** Outlives the screen that started a download, so leaving the page does not abort it. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _installs = MutableStateFlow<Map<String, SpeechInstallUpdate>>(emptyMap())
+
+    /** Latest step per archive id. Missing when that pack is not installing. */
+    val installs: StateFlow<Map<String, SpeechInstallUpdate>> = _installs.asStateFlow()
 
     fun isReady(archive: SpeechModelArchive): Boolean {
         val dir = directory(archive)
@@ -45,45 +65,95 @@ class SpeechModelStore(
 
     suspend fun ensure(
         archive: SpeechModelArchive,
-        onProgress: (Float) -> Unit = {},
+        onInstall: (SpeechInstallUpdate) -> Unit = {},
     ): Boolean {
-        if (isReady(archive)) {
-            onProgress(1f)
-            return true
-        }
-        return mutex.withLock {
-            if (isReady(archive)) {
-                onProgress(1f)
-                return@withLock true
+        if (isReady(archive)) return true
+        val deferred = begin(archive)
+        return coroutineScope {
+            val forward = launch {
+                installs.collect { map ->
+                    map[archive.id]?.let(onInstall)
+                }
             }
-            withContext(Dispatchers.IO) {
-                install(archive, onProgress)
+            try {
+                deferred.await()
+            } finally {
+                forward.cancel()
             }
         }
     }
 
+    private fun begin(archive: SpeechModelArchive): Deferred<Boolean> = synchronized(jobs) {
+        val existing = jobs[archive.id]
+        if (existing != null && existing.isActive) return existing
+        val created = scope.async {
+            if (isReady(archive)) true else installTracked(archive)
+        }
+        jobs[archive.id] = created
+        created.invokeOnCompletion {
+            synchronized(jobs) {
+                if (jobs[archive.id] === created) jobs.remove(archive.id)
+            }
+        }
+        created
+    }
+
+    private suspend fun installTracked(archive: SpeechModelArchive): Boolean =
+        try {
+            gate(archive.id).withLock {
+                if (isReady(archive)) return@withLock true
+                withContext(Dispatchers.IO) {
+                    install(archive) { update -> publish(archive.id, update) }
+                }
+            }
+        } finally {
+            clear(archive.id)
+        }
+
+    private fun publish(id: String, update: SpeechInstallUpdate) {
+        _installs.update { current -> current + (id to update) }
+    }
+
+    private fun clear(id: String) {
+        _installs.update { current -> current - id }
+    }
+
+    private fun gate(id: String): Mutex = gates.getOrPut(id) { Mutex() }
+
     private suspend fun install(
         archive: SpeechModelArchive,
-        onProgress: (Float) -> Unit,
+        onInstall: (SpeechInstallUpdate) -> Unit,
     ): Boolean {
         val dir = directory(archive)
         val partial = File(root, "${archive.id}.tar.bz2.part")
         dir.deleteRecursively()
         root.mkdirs()
-        val downloaded = download(archive, partial, onProgress)
-        if (!downloaded) {
+        try {
+            val downloaded = download(archive, partial, onInstall)
+            if (!downloaded) {
+                partial.delete()
+                return false
+            }
+            val extracted = try {
+                extractTarBz2(partial, dir, onInstall)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
             partial.delete()
-            return false
+            if (!extracted || !layoutOk(archive, dir)) {
+                dir.deleteRecursively()
+                return false
+            }
+            File(dir, READY_MARKER).writeText(archive.sha256)
+            return true
+        } catch (e: CancellationException) {
+            partial.delete()
+            if (!isReady(archive)) dir.deleteRecursively()
+            throw e
         }
-        val extracted = runCatching { extractTarBz2(partial, dir) }.isSuccess
-        partial.delete()
-        if (!extracted || !layoutOk(archive, dir)) {
-            dir.deleteRecursively()
-            return false
-        }
-        File(dir, READY_MARKER).writeText(archive.sha256)
-        onProgress(1f)
-        return true
     }
 
     private fun layoutOk(archive: SpeechModelArchive, dir: File): Boolean {
@@ -98,11 +168,11 @@ class SpeechModelStore(
     private suspend fun download(
         archive: SpeechModelArchive,
         dest: File,
-        onProgress: (Float) -> Unit,
+        onInstall: (SpeechInstallUpdate) -> Unit,
     ): Boolean {
         val connection = openDownload(archive.url) ?: return false
         return try {
-            val digest = copyBody(connection, dest, onProgress)
+            val digest = copyBody(connection, dest, onInstall)
             digest == archive.sha256.lowercase()
         } catch (e: CancellationException) {
             throw e
@@ -158,12 +228,12 @@ class SpeechModelStore(
     private suspend fun copyBody(
         connection: HttpURLConnection,
         dest: File,
-        onProgress: (Float) -> Unit,
+        onInstall: (SpeechInstallUpdate) -> Unit,
     ): String {
         val total = connection.contentLengthLong.coerceAtLeast(0L)
         val digest = MessageDigest.getInstance("SHA-256")
         connection.inputStream.use { input ->
-            writeHashed(input, dest, digest, total, onProgress)
+            writeHashed(input, dest, digest, total, onInstall)
         }
         return digest.digest().toHex()
     }
@@ -173,8 +243,9 @@ class SpeechModelStore(
         dest: File,
         digest: MessageDigest,
         total: Long,
-        onProgress: (Float) -> Unit,
+        onInstall: (SpeechInstallUpdate) -> Unit,
     ) {
+        if (total <= 0L) onInstall(SpeechInstallUpdate.Downloading(null))
         FileOutputStream(dest).use { output ->
             val buffer = ByteArray(16 * 1024)
             var readTotal = 0L
@@ -185,43 +256,85 @@ class SpeechModelStore(
                 output.write(buffer, 0, n)
                 digest.update(buffer, 0, n)
                 readTotal += n
-                if (total > 0L) onProgress((readTotal.toFloat() / total).coerceIn(0f, 0.98f))
+                if (total > 0L) {
+                    onInstall(SpeechInstallUpdate.Downloading((readTotal.toFloat() / total).coerceIn(0f, 1f)))
+                }
             }
         }
     }
 
-    private fun extractTarBz2(archive: File, dest: File) {
+    private suspend fun extractTarBz2(
+        archive: File,
+        dest: File,
+        onInstall: (SpeechInstallUpdate) -> Unit,
+    ) {
         dest.mkdirs()
         val rootPath = dest.canonicalFile
+        val total = archive.length().coerceAtLeast(1L)
+        var lastPercent = -1
         BZip2CompressorInputStream(archive.inputStream()).use { bzip ->
-            TarArchiveInputStream(bzip).use { tar -> unpack(tar, dest, rootPath) }
+            val report = {
+                val percent = ((bzip.bytesRead * 100) / total).toInt().coerceIn(0, 100)
+                if (percent != lastPercent) {
+                    lastPercent = percent
+                    onInstall(SpeechInstallUpdate.Unpacking(percent / 100f))
+                }
+            }
+            report()
+            TarArchiveInputStream(bzip).use { tar -> unpack(tar, dest, rootPath, report) }
+            onInstall(SpeechInstallUpdate.Unpacking(1f))
         }
     }
 
-    private fun unpack(tar: TarArchiveInputStream, dest: File, rootPath: File) {
+    private suspend fun unpack(
+        tar: TarArchiveInputStream,
+        dest: File,
+        rootPath: File,
+        onProgress: () -> Unit,
+    ) {
         var entry = tar.nextEntry
         while (entry != null) {
-            writeEntry(tar, dest, rootPath, entry.name, entry.isDirectory)
+            yield()
+            writeEntry(tar, dest, rootPath, entry.name, entry.isDirectory, onProgress)
             entry = tar.nextEntry
         }
     }
 
-    private fun writeEntry(
+    private suspend fun writeEntry(
         tar: TarArchiveInputStream,
         dest: File,
         rootPath: File,
         name: String,
         directory: Boolean,
+        onProgress: () -> Unit,
     ) {
         val out = File(dest, name).canonicalFile
         val inside = out.path == rootPath.path || out.path.startsWith(rootPath.path + File.separator)
         if (!inside) error("Archive entry escapes the model directory")
         if (directory) {
             out.mkdirs()
+            onProgress()
             return
         }
         out.parentFile?.mkdirs()
-        FileOutputStream(out).use { tar.copyTo(it) }
+        copyEntry(tar, out, onProgress)
+    }
+
+    private suspend fun copyEntry(
+        tar: TarArchiveInputStream,
+        out: File,
+        onProgress: () -> Unit,
+    ) {
+        FileOutputStream(out).use { output ->
+            val buffer = ByteArray(16 * 1024)
+            while (true) {
+                yield()
+                val n = tar.read(buffer)
+                if (n < 0) break
+                output.write(buffer, 0, n)
+                onProgress()
+            }
+        }
     }
 
     private fun relativePaths(dir: File): List<String> {

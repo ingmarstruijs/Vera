@@ -16,10 +16,13 @@ import net.moonbaseone.vera.shared.appointments.AppointmentSummary
 import net.moonbaseone.vera.shared.appointments.toSummary
 import net.moonbaseone.vera.shared.careplan.CarePlanRepository
 import net.moonbaseone.vera.shared.i18n.StringCatalog
+import net.moonbaseone.vera.shared.models.SpeechModelCatalog
 import net.moonbaseone.vera.shared.speech.FakeTextToSpeech
+import net.moonbaseone.vera.shared.speech.SpeechInstallUpdate
 import net.moonbaseone.vera.shared.speech.SpokenScript
 import net.moonbaseone.vera.shared.speech.TextToSpeech
 import net.moonbaseone.vera.shared.speech.activeSpeechTag
+import net.moonbaseone.vera.shared.speech.installStatus
 import net.moonbaseone.vera.shared.symptoms.SymptomEntry
 import net.moonbaseone.vera.shared.symptoms.SymptomStore
 import net.moonbaseone.vera.shared.translation.DatasetContentLocalizer
@@ -40,6 +43,7 @@ data class PocketGuideUiState(
     val speechMessage: String? = null,
     val downloadProgress: Float? = null,
     val speechWorking: Boolean = false,
+    val speechInstalling: Boolean = false,
 )
 
 class PocketGuideViewModel(
@@ -63,6 +67,44 @@ class PocketGuideViewModel(
     private var localizeJob: Job? = null
     private var speakJob: Job? = null
     private var collectorsStarted = false
+
+    init {
+        scope.launch {
+            textToSpeech.packInstalls.collect { packs ->
+                val preferred = SpeechModelCatalog.voiceFor(activeSpeechTag()).id
+                val update = packs[preferred]
+                    ?: packs.entries.firstOrNull { it.key.startsWith("voice-") }?.value
+                applyObservedInstall(update)
+            }
+        }
+    }
+
+    private fun applyObservedInstall(update: SpeechInstallUpdate?) {
+        if (update == null) {
+            _state.update { state ->
+                if (!state.speechInstalling) {
+                    state
+                } else {
+                    state.copy(
+                        speechMessage = null,
+                        downloadProgress = null,
+                        speechWorking = false,
+                        speechInstalling = false,
+                    )
+                }
+            }
+            return
+        }
+        val status = update.installStatus(UiCopy.SPEECH_DOWNLOADING_VOICE, UiCopy.SPEECH_UNPACKING)
+        _state.update { state ->
+            state.copy(
+                speechMessage = status.message,
+                downloadProgress = status.progress,
+                speechWorking = status.working,
+                speechInstalling = true,
+            )
+        }
+    }
 
     fun load(appointmentId: String) {
         this.appointmentId = appointmentId
@@ -127,22 +169,32 @@ class PocketGuideViewModel(
         val appt = sourceAppointment
         localizeJob?.cancel()
         localizeJob = scope.launch {
-            val target = StringCatalog.activeLocale.tag
-            // Questions stay as stored (may be typed by the patient); only hospital-facing
-            // appointment fields are localized from Dutch source.
-            val localizedAppt = if (appt == null) {
-                null
-            } else if (target == "nl" || !localizer.ensureReady(target)) {
-                appt
-            } else {
-                localizer.localizeAppointment(appt, target)
-            }
-            if (appointmentId == null) return@launch
-            _state.update {
-                it.copy(
-                    appointment = localizedAppt,
-                    suggestedQuestions = UiCopy.APPOINTMENTS_DEFAULT_QUESTIONS,
-                )
+            try {
+                val target = StringCatalog.activeLocale.tag
+                val localizedAppt = if (appt == null) {
+                    null
+                } else if (target == "nl" || !localizer.ensureReady(target)) {
+                    appt
+                } else {
+                    localizer.localizeAppointment(appt, target)
+                }
+                if (appointmentId == null) return@launch
+                _state.update {
+                    it.copy(
+                        appointment = localizedAppt,
+                        suggestedQuestions = UiCopy.APPOINTMENTS_DEFAULT_QUESTIONS,
+                    )
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                if (appointmentId == null) return@launch
+                _state.update {
+                    it.copy(
+                        appointment = appt,
+                        suggestedQuestions = UiCopy.APPOINTMENTS_DEFAULT_QUESTIONS,
+                    )
+                }
             }
         }
     }
@@ -185,33 +237,27 @@ class PocketGuideViewModel(
         speakJob?.cancel()
         textToSpeech.stop()
         speakJob = scope.launch {
-            var downloading = false
             _state.update {
                 it.copy(
                     speechMessage = UiCopy.SPEECH_SPEAKING,
                     downloadProgress = null,
-                    speechWorking = true,
+                    speechWorking = false,
+                    speechInstalling = false,
                     errorMessage = null,
                 )
             }
-            val spoken = textToSpeech.speak(text, localeTag = activeSpeechTag()) { fraction ->
-                if (fraction < 1f) {
-                    downloading = true
-                    _state.update { state ->
-                        state.copy(
-                            speechMessage = UiCopy.SPEECH_DOWNLOADING_VOICE,
-                            downloadProgress = fraction.coerceIn(0.02f, 0.98f),
-                            speechWorking = false,
-                        )
-                    }
-                } else if (downloading) {
-                    _state.update { state ->
-                        state.copy(
-                            speechMessage = UiCopy.SPEECH_SPEAKING,
-                            downloadProgress = null,
-                            speechWorking = true,
-                        )
-                    }
+            val spoken = textToSpeech.speak(text, localeTag = activeSpeechTag()) { update ->
+                val status = update.installStatus(
+                    UiCopy.SPEECH_DOWNLOADING_VOICE,
+                    UiCopy.SPEECH_UNPACKING,
+                )
+                _state.update { state ->
+                    state.copy(
+                        speechMessage = status.message,
+                        downloadProgress = status.progress,
+                        speechWorking = status.working,
+                        speechInstalling = true,
+                    )
                 }
             }
             if (!isActive) return@launch
@@ -220,6 +266,7 @@ class PocketGuideViewModel(
                     speechMessage = null,
                     downloadProgress = null,
                     speechWorking = false,
+                    speechInstalling = false,
                     errorMessage = if (spoken) null else UiCopy.SPEECH_SPEAK_FAILED,
                 )
             }

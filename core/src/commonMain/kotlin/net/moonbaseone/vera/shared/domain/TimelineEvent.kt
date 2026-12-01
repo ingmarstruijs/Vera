@@ -52,6 +52,7 @@ data class TimelineEvent(
         @Suppress("UNCHECKED_CAST")
         fun fromCarePlanActivities(
             activities: List<Map<String, Any?>>,
+            diagnosisCodes: List<ClinicalCode> = emptyList(),
         ): List<TimelineEvent> {
             return activities.map { activity ->
                 val detail = (activity["detail"] as? Map<String, Any?>).orEmpty()
@@ -77,6 +78,10 @@ data class TimelineEvent(
                 val explicitShort = (detail["shortTitle"] as? String)?.trim()
                     ?.takeIf { it.isNotEmpty() }
 
+                val explicitRef = (detail["iknlGuidelineRef"] as? String)?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                val activityCodes = IknlLinks.readCodings(codeMap)
+
                 TimelineEvent(
                     id = code.hashCode().toString(),
                     title = title,
@@ -90,8 +95,7 @@ data class TimelineEvent(
                     nextSteps = (detail["nextStep"] as? String)?.trim()
                         ?.takeIf { it.isNotEmpty() },
                     actionItems = actionItems,
-                    iknlGuidelineRef = (detail["iknlGuidelineRef"] as? String)?.trim()
-                        ?.takeIf { it.isNotEmpty() },
+                    iknlGuidelineRef = IknlLinks.resolve(activityCodes, diagnosisCodes, explicitRef),
                     shortTitle = explicitShort ?: deriveShortTitle(title),
                 )
             }

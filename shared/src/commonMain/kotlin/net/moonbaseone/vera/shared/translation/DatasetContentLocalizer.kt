@@ -46,7 +46,13 @@ class DatasetContentLocalizer(
 
     suspend fun text(value: String, targetLanguage: String): String {
         if (targetLanguage == "nl" || value.isBlank()) return value
-        return translation.translate(value, targetLanguage).text ?: value
+        return try {
+            translation.translate(value, targetLanguage).text ?: value
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            value
+        }
     }
 
     suspend fun texts(values: List<String>, targetLanguage: String): List<String> =

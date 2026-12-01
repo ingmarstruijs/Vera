@@ -97,16 +97,18 @@ class BergamotOnDeviceTranslator(
     }
 
     private suspend fun runTranslation(foxlet: Any, models: List<Any>, text: String): Result<String> {
-        return try {
-            val translated = when (models.size) {
-                1 -> FoxletBridge.translate(foxlet, models[0], text)
-                else -> FoxletBridge.translatePivot(foxlet, models[0], models[1], text)
-            }
-            Result.success(translated)
+        return gate.withLock {
+            try {
+                val translated = when (models.size) {
+                    1 -> FoxletBridge.translate(foxlet, models[0], text)
+                    else -> FoxletBridge.translatePivot(foxlet, models[0], models[1], text)
+                }
+                Result.success(translated)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Result.failure(TranslationFailure(e.message ?: "Vertaling mislukt"))
+        }
         }
     }
 
@@ -117,15 +119,26 @@ class BergamotOnDeviceTranslator(
     ): Any? {
         val key = "${hop.source}->${hop.target}"
         installed[key]?.let { return it }
-        val foxlet = clientOrNull() ?: return null
+        if (clientOrNull() == null) return null
         val model = try {
-            FoxletBridge.prepare(foxlet, hop.source, hop.target, allowDownload, onProgress)
+            gate.withLock {
+                installed[key]?.let { return@withLock it }
+                val foxlet = client ?: return@withLock null
+                val prepared = try {
+                    FoxletBridge.prepare(foxlet, hop.source, hop.target, allowDownload, onProgress)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    null
+                }
+                if (prepared != null) installed[key] = prepared
+                prepared
+            }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
-        if (model != null) installed[key] = model
         return model
     }
 
@@ -143,7 +156,7 @@ class BergamotOnDeviceTranslator(
             FoxletBridge.open(appContext)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
         if (opened == null) unavailable = true
@@ -151,8 +164,23 @@ class BergamotOnDeviceTranslator(
         return opened
     }
 
+    /**
+     * Foxlet 0.5.0 calls `sequenceOf(element)`, which this app's Kotlin stdlib does not ship.
+     * Entering the library then throws [NoSuchMethodError] and kills the process, including
+     * the next launch when the chosen language is already saved.
+     */
+    private val runtimeCompatible: Boolean by lazy {
+        try {
+            Class.forName("kotlin.sequences.SequencesKt").getMethod("sequenceOf", Any::class.java)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     private fun canRun(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        runtimeCompatible &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }
 
     private fun unavailableFailure(): TranslationFailure = TranslationFailure(

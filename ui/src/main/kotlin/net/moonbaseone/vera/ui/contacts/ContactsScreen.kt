@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -36,9 +35,7 @@ import androidx.compose.ui.unit.dp
 import net.moonbaseone.vera.shared.appointments.CareContact
 import net.moonbaseone.vera.shared.appointments.ContactsViewModel
 import net.moonbaseone.vera.shared.ui.UiCopy
-import net.moonbaseone.vera.ui.common.SoftIconCircle
 import net.moonbaseone.vera.ui.common.VeraCard
-import net.moonbaseone.vera.ui.theme.lavenderWash
 
 @Composable
 fun ContactsScreen(
@@ -112,13 +109,6 @@ private fun ContactCard(
 ) {
     VeraCard(modifier = modifier.padding(bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SoftIconCircle(
-                icon = Icons.Outlined.Person,
-                size = 48.dp,
-                wash = lavenderWash(),
-                tint = MaterialTheme.colorScheme.secondary,
-            )
-            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     contact.name,

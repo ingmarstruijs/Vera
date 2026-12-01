@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import net.moonbaseone.vera.shared.careplan.CarePlanRepository
 import net.moonbaseone.vera.shared.careplan.LocalCarePlanRepository
 import net.moonbaseone.vera.shared.domain.GlossaryLinker
+import net.moonbaseone.vera.shared.domain.IknlLinks
 import net.moonbaseone.vera.shared.domain.JargonEntry
 import net.moonbaseone.vera.shared.domain.TimelineEvent
 import net.moonbaseone.vera.shared.fhir.ActiveDatasetStore
@@ -88,7 +89,10 @@ class BlueprintViewModel(
                 val activities = (carePlan.data["activity"] as? List<*>)
                     ?.mapNotNull { it as? Map<String, Any?> }
                     .orEmpty()
-                val events = TimelineEvent.fromCarePlanActivities(activities)
+                val events = TimelineEvent.fromCarePlanActivities(
+                    activities,
+                    diagnosisCodes = IknlLinks.readList(carePlan.data["diagnosisCoding"]),
+                )
                 sourceEvents = events
                 val currentId = events.firstOrNull {
                     it.phase == net.moonbaseone.vera.shared.domain.TimelinePhase.Current
@@ -132,22 +136,28 @@ class BlueprintViewModel(
         if (source.isEmpty()) return
         localizeJob?.cancel()
         localizeJob = scope.launch {
-            val target = StringCatalog.activeLocale.tag
-            val previous = _state.value as? BlueprintUiState.Ready
-            val localized = localizer.localizeEvents(source, target)
-            if (sourceEvents !== source) return@launch
-            val selected = when {
-                preserveSelection && previous?.selectedId != null &&
-                    localized.any { it.id == previous.selectedId } -> previous.selectedId
-                else -> localized.firstOrNull {
-                    it.phase == net.moonbaseone.vera.shared.domain.TimelinePhase.Current
-                }?.id ?: localized.firstOrNull()?.id
+            try {
+                val target = StringCatalog.activeLocale.tag
+                val previous = _state.value as? BlueprintUiState.Ready
+                val localized = localizer.localizeEvents(source, target)
+                if (sourceEvents !== source) return@launch
+                val selected = when {
+                    preserveSelection && previous?.selectedId != null &&
+                        localized.any { it.id == previous.selectedId } -> previous.selectedId
+                    else -> localized.firstOrNull {
+                        it.phase == net.moonbaseone.vera.shared.domain.TimelinePhase.Current
+                    }?.id ?: localized.firstOrNull()?.id
+                }
+                _state.value = BlueprintUiState.Ready(
+                    events = localized,
+                    selectedId = selected,
+                    showClinicalText = previous?.showClinicalText == true,
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // Keep the Dutch source already on screen.
             }
-            _state.value = BlueprintUiState.Ready(
-                events = localized,
-                selectedId = selected,
-                showClinicalText = previous?.showClinicalText == true,
-            )
         }
     }
 }

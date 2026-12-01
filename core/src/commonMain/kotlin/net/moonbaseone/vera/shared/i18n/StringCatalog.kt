@@ -180,21 +180,33 @@ object StringCatalog {
         pocketNoSymptomsHint = "Nog niets vastgelegd — typ of spreek in via Hoe het gaat",
         pocketNoQuestionsHint =
             "Nog geen vragen. Typ er hier een, of voeg actiepunten toe vanuit het zorgplan.",
-        addToPocketGuide = "Toevoegen aan afspraak notities",
+        addToPocketGuide = "Toevoegen aan mijn vragen",
         inPocketGuide = "In notities",
-        pickAppointmentForGuide = "Kies een afspraak",
+        pickAppointmentForGuide = "Toevoegen aan mijn vragen",
         speechDownloadingRecognizer =
             "Spraakherkenning downloaden (ongeveer 116 MB). Dit gebeurt één keer en blijft op dit toestel.",
         speechDownloadingVoice =
             "Stem downloaden om voor te lezen (ongeveer 67 MB). Dit gebeurt één keer en blijft op dit toestel.",
-        speechTranscribing = "Bezig met herkennen. Dit kan even duren.",
-        speechSpeaking = "Voorlezen…",
+        speechTranscribing = "Bezig met herkennen…",
+        speechSpeaking = "Aan het voorlezen…",
         speechNothingHeard = "Geen spraak herkend. Spreek opnieuw in, of typ de tekst.",
         speechDownloadFailed = "Downloaden mislukt. Controleer je internetverbinding en probeer opnieuw.",
         speechRecognizerUnavailable =
             "Spraakherkenning is niet beschikbaar. Je opname wordt als geluidsnotitie bewaard.",
         speechSpeakFailed =
             "Voorlezen lukt nu niet. Bij de eerste keer is internet nodig om de stem te downloaden.",
+        speechUnpacking = "Uitpakken, dit duurt even…",
+        speechRecording = "Aan het opnemen…",
+        pickAppointmentForGuideBody =
+            "Kies één of meer afspraken, of alle. Het actiepunt komt bij Mijn vragen van die afspraak.",
+        pickAppointmentCancel = "Annuleren",
+        pickAppointmentAll = "Alle afspraken",
+        pickAppointmentSave = "Bewaren",
+        addedToQuestionsOne = "Toegevoegd aan Mijn vragen van afspraak %s",
+        addedToQuestionsMany = "Toegevoegd aan Mijn vragen van %s afspraken",
+        addedToQuestionsAll = "Toegevoegd aan Mijn vragen van alle afspraken",
+        removedFromQuestionsOne = "Niet meer bij Mijn vragen van afspraak %s",
+        removedFromQuestionsMany = "Niet meer bij Mijn vragen van %s afspraken",
         settingsLanguageLabel = "Taal",
         settingsTitle = "Instellingen",
         settingsSubtitle = "Woordenboek en voorlezen volgen deze taal.",
@@ -353,14 +365,14 @@ object StringCatalog {
         pocketNoSymptomsHint = "Nothing saved yet — type or record via How I'm doing",
         pocketNoQuestionsHint =
             "No questions yet. Type one here, or add action points from the care plan.",
-        addToPocketGuide = "Add to appointment notes",
+        addToPocketGuide = "Add to my questions",
         inPocketGuide = "In notes",
-        pickAppointmentForGuide = "Choose an appointment",
+        pickAppointmentForGuide = "Add to my questions",
         speechDownloadingRecognizer =
             "Downloading speech recognition (about 116 MB). This happens once and stays on this device.",
         speechDownloadingVoice =
             "Downloading a read-aloud voice (about 67 MB). This happens once and stays on this device.",
-        speechTranscribing = "Turning speech into text. This can take a moment.",
+        speechTranscribing = "Turning speech into text…",
         speechSpeaking = "Reading aloud…",
         speechNothingHeard = "No speech recognized. Try again, or type the text.",
         speechDownloadFailed = "Download failed. Check your internet connection and try again.",
@@ -368,6 +380,18 @@ object StringCatalog {
             "Speech recognition is unavailable. Your recording will be saved as a voice note.",
         speechSpeakFailed =
             "Read-aloud is unavailable right now. The first time needs internet to download the voice.",
+        speechUnpacking = "Unpacking, this takes a moment…",
+        speechRecording = "Recording…",
+        pickAppointmentForGuideBody =
+            "Choose one or more appointments, or all of them. The action point is saved under My questions for that appointment.",
+        pickAppointmentCancel = "Cancel",
+        pickAppointmentAll = "All appointments",
+        pickAppointmentSave = "Save",
+        addedToQuestionsOne = "Added to My questions for appointment %s",
+        addedToQuestionsMany = "Added to My questions for %s appointments",
+        addedToQuestionsAll = "Added to My questions for every appointment",
+        removedFromQuestionsOne = "No longer in My questions for appointment %s",
+        removedFromQuestionsMany = "No longer in My questions for %s appointments",
         settingsLanguageLabel = "Language",
         settingsTitle = "Settings",
         settingsSubtitle = "The dictionary and read-aloud follow this language.",
@@ -527,14 +551,14 @@ object StringCatalog {
         pocketNoSymptomsHint = "Noch nichts erfasst — tippen oder einsprechen über Wie es mir geht",
         pocketNoQuestionsHint =
             "Noch keine Fragen. Tippen Sie hier eine, oder fügen Sie Handlungspunkte aus dem Versorgungsplan hinzu.",
-        addToPocketGuide = "Zu Terminnotizen hinzufügen",
+        addToPocketGuide = "Zu Meine Fragen hinzufügen",
         inPocketGuide = "In Notizen",
-        pickAppointmentForGuide = "Termin wählen",
+        pickAppointmentForGuide = "Zu Meine Fragen hinzufügen",
         speechDownloadingRecognizer =
             "Spracherkennung wird heruntergeladen (etwa 116 MB). Das passiert einmal und bleibt auf diesem Gerät.",
         speechDownloadingVoice =
             "Stimme zum Vorlesen wird heruntergeladen (etwa 67 MB). Das passiert einmal und bleibt auf diesem Gerät.",
-        speechTranscribing = "Sprache wird erkannt. Das kann einen Moment dauern.",
+        speechTranscribing = "Sprache wird erkannt…",
         speechSpeaking = "Wird vorgelesen…",
         speechNothingHeard = "Keine Sprache erkannt. Sprechen Sie erneut, oder tippen Sie den Text.",
         speechDownloadFailed =
@@ -543,6 +567,18 @@ object StringCatalog {
             "Spracherkennung ist nicht verfügbar. Die Aufnahme wird als Sprachnotiz gespeichert.",
         speechSpeakFailed =
             "Vorlesen ist gerade nicht möglich. Beim ersten Mal wird die Stimme über das Internet geladen.",
+        speechUnpacking = "Wird entpackt, das dauert einen Moment…",
+        speechRecording = "Aufnahme läuft…",
+        pickAppointmentForGuideBody =
+            "Wählen Sie einen oder mehrere Termine, oder alle. Der Handlungspunkt kommt zu Meine Fragen dieses Termins.",
+        pickAppointmentCancel = "Abbrechen",
+        pickAppointmentAll = "Alle Termine",
+        pickAppointmentSave = "Speichern",
+        addedToQuestionsOne = "Zu Meine Fragen des Termins %s hinzugefügt",
+        addedToQuestionsMany = "Zu Meine Fragen von %s Terminen hinzugefügt",
+        addedToQuestionsAll = "Zu Meine Fragen aller Termine hinzugefügt",
+        removedFromQuestionsOne = "Nicht mehr bei Meine Fragen des Termins %s",
+        removedFromQuestionsMany = "Nicht mehr bei Meine Fragen von %s Terminen",
         settingsLanguageLabel = "Sprache",
         settingsTitle = "Einstellungen",
         settingsSubtitle = "Wörterbuch und Vorlesen folgen dieser Sprache.",
@@ -703,14 +739,14 @@ object StringCatalog {
         pocketNoSymptomsHint = "Rien encore — tapez ou dictez via Comment ça va",
         pocketNoQuestionsHint =
             "Pas encore de questions. Saisissez-en une ici, ou ajoutez des points d'action depuis le plan de soins.",
-        addToPocketGuide = "Ajouter aux notes de rendez-vous",
+        addToPocketGuide = "Ajouter à mes questions",
         inPocketGuide = "Dans les notes",
-        pickAppointmentForGuide = "Choisir un rendez-vous",
+        pickAppointmentForGuide = "Ajouter à mes questions",
         speechDownloadingRecognizer =
             "Téléchargement de la reconnaissance vocale (environ 116 Mo). Une seule fois, ensuite elle reste sur cet appareil.",
         speechDownloadingVoice =
             "Téléchargement de la voix (environ 67 Mo). Une seule fois, ensuite elle reste sur cet appareil.",
-        speechTranscribing = "Transcription en cours. Cela peut prendre un moment.",
+        speechTranscribing = "Transcription en cours…",
         speechSpeaking = "Lecture en cours…",
         speechNothingHeard = "Aucune voix reconnue. Réessayez, ou saisissez le texte.",
         speechDownloadFailed =
@@ -719,6 +755,18 @@ object StringCatalog {
             "La reconnaissance vocale n'est pas disponible. L'enregistrement sera gardé comme note audio.",
         speechSpeakFailed =
             "La lecture est indisponible pour le moment. La première fois, internet est nécessaire pour télécharger la voix.",
+        speechUnpacking = "Décompression, cela prend un moment…",
+        speechRecording = "Enregistrement…",
+        pickAppointmentForGuideBody =
+            "Choisissez un ou plusieurs rendez-vous, ou tous. Le point d'action est ajouté à Mes questions de ce rendez-vous.",
+        pickAppointmentCancel = "Annuler",
+        pickAppointmentAll = "Tous les rendez-vous",
+        pickAppointmentSave = "Enregistrer",
+        addedToQuestionsOne = "Ajouté à Mes questions du rendez-vous %s",
+        addedToQuestionsMany = "Ajouté à Mes questions de %s rendez-vous",
+        addedToQuestionsAll = "Ajouté à Mes questions de tous les rendez-vous",
+        removedFromQuestionsOne = "Retiré de Mes questions du rendez-vous %s",
+        removedFromQuestionsMany = "Retiré de Mes questions de %s rendez-vous",
         settingsLanguageLabel = "Langue",
         settingsTitle = "Réglages",
         settingsSubtitle = "Le dictionnaire et la lecture suivent cette langue.",

@@ -9,6 +9,7 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import net.moonbaseone.vera.shared.models.SpeechModelCatalog
@@ -25,14 +26,17 @@ import kotlin.coroutines.resume
 class SherpaSpeechToText(
     private val models: SpeechModelStore,
 ) : SpeechToText {
+    override val packInstalls: StateFlow<Map<String, SpeechInstallUpdate>>
+        get() = models.installs
+
     private val stopRequested = AtomicBoolean(false)
     private val cancelRequested = AtomicBoolean(false)
     private var recognizer: OfflineRecognizer? = null
 
     override suspend fun isAvailable(): Boolean = models.isReady(SpeechModelCatalog.whisperTiny)
 
-    override suspend fun prepare(onProgress: (Float) -> Unit): Boolean =
-        models.ensure(SpeechModelCatalog.whisperTiny, onProgress)
+    override suspend fun prepare(onInstall: (SpeechInstallUpdate) -> Unit): Boolean =
+        models.ensure(SpeechModelCatalog.whisperTiny, onInstall)
 
     override suspend fun listen(
         localeTag: String,

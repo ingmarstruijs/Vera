@@ -11,8 +11,9 @@ import net.moonbaseone.vera.shared.domain.IknlGuidelines
  */
 enum class MockDatasetId {
     BreastHer2IIa,
-    ColonStageIii,
-    LungEarlyStart,
+    ManySteps,
+    EmptyPlan,
+    LongLabels,
 }
 
 data class MockDatasetInfo(
@@ -34,16 +35,22 @@ object MockDatasets {
             guidelineUrl = IknlGuidelines.BREAST,
         ),
         MockDatasetInfo(
-            id = MockDatasetId.ColonStageIii,
-            title = "Colon stadium III",
-            subtitle = "Adjuvante chemotherapie na resectie (AMC)",
-            guidelineUrl = IknlGuidelines.COLON,
+            id = MockDatasetId.ManySteps,
+            title = "Veel stappen",
+            subtitle = "Lange tijdlijn, twee actieve stappen, afspraken met lege velden",
+            guidelineUrl = IknlGuidelines.BREAST,
         ),
         MockDatasetInfo(
-            id = MockDatasetId.LungEarlyStart,
-            title = "Long – start",
-            subtitle = "Net gediagnosticeerd NSCLC, MDO gepland (AVL)",
-            guidelineUrl = IknlGuidelines.LUNG_NSCLC,
+            id = MockDatasetId.EmptyPlan,
+            title = "Bijna leeg",
+            subtitle = "Eén stap zonder datum, geen afspraken, geen IKNL-link",
+            guidelineUrl = IknlGuidelines.BREAST,
+        ),
+        MockDatasetInfo(
+            id = MockDatasetId.LongLabels,
+            title = "Lange teksten",
+            subtitle = "Lange namen en een afspraak zonder plaats of zorgverlener",
+            guidelineUrl = IknlGuidelines.BREAST,
         ),
     )
 

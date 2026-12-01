@@ -170,4 +170,21 @@ object UiCopy {
     val SPEECH_DOWNLOAD_FAILED get() = s.speechDownloadFailed
     val SPEECH_RECOGNIZER_UNAVAILABLE get() = s.speechRecognizerUnavailable
     val SPEECH_SPEAK_FAILED get() = s.speechSpeakFailed
+    val SPEECH_UNPACKING get() = s.speechUnpacking
+    val SPEECH_RECORDING get() = s.speechRecording
+    val PICK_APPOINTMENT_FOR_GUIDE_BODY get() = s.pickAppointmentForGuideBody
+    val PICK_APPOINTMENT_CANCEL get() = s.pickAppointmentCancel
+    val PICK_APPOINTMENT_ALL get() = s.pickAppointmentAll
+    val PICK_APPOINTMENT_SAVE get() = s.pickAppointmentSave
+    val ADDED_TO_QUESTIONS_ALL get() = s.addedToQuestionsAll
+
+    fun addedToQuestions(appointment: String): String = s.addedToQuestionsOne.fill(appointment)
+
+    fun addedToQuestionsCount(count: Int): String = s.addedToQuestionsMany.fill(count.toString())
+
+    fun removedFromQuestions(appointment: String): String = s.removedFromQuestionsOne.fill(appointment)
+
+    fun removedFromQuestionsCount(count: Int): String = s.removedFromQuestionsMany.fill(count.toString())
 }
+
+private fun String.fill(value: String): String = replace("%s", value)

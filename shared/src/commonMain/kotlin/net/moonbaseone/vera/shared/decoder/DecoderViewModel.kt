@@ -120,47 +120,64 @@ class DecoderViewModel(
         }
 
         languageJob = scope.launch {
-            if (!translation.isAvailable()) {
-                _state.update {
-                    it.copy(translationNotice = UiCopy.DECODER_TRANSLATION_UNAVAILABLE)
-                }
-                return@launch
-            }
-
-            if (!translation.isModelDownloaded(code)) {
+            try {
+                switchLanguage(code)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
                 _state.update {
                     it.copy(
-                        downloadProgress = 0.05f,
-                        translationNotice = UiCopy.DECODER_DOWNLOADING_MODEL,
-                        translationError = null,
+                        isTranslating = false,
+                        downloadProgress = null,
+                        translationProgress = null,
+                        translationError = e.message ?: UiCopy.DECODER_DOWNLOAD_FAILED,
                     )
                 }
-                val download = translation.downloadModel(code) { progress ->
-                    _state.update { s ->
-                        s.copy(
-                            downloadProgress = progress.coerceIn(0f, 1f),
-                            translationNotice = UiCopy.DECODER_DOWNLOADING_MODEL,
-                        )
-                    }
-                }
-                download.onFailure { err ->
-                    _state.update {
-                        it.copy(
-                            downloadProgress = null,
-                            translationProgress = null,
-                            translationNotice = null,
-                            translationError = err.message ?: UiCopy.DECODER_DOWNLOAD_FAILED,
-                        )
-                    }
-                    return@launch
-                }
-                _state.update {
-                    it.copy(downloadProgress = null, translationNotice = null)
+            }
+        }
+    }
+
+    private suspend fun switchLanguage(code: String) {
+        if (!translation.isAvailable()) {
+            _state.update {
+                it.copy(translationNotice = UiCopy.DECODER_TRANSLATION_UNAVAILABLE)
+            }
+            return
+        }
+
+        if (!translation.isModelDownloaded(code)) {
+            _state.update {
+                it.copy(
+                    downloadProgress = 0.05f,
+                    translationNotice = UiCopy.DECODER_DOWNLOADING_MODEL,
+                    translationError = null,
+                )
+            }
+            val download = translation.downloadModel(code) { progress ->
+                _state.update { s ->
+                    s.copy(
+                        downloadProgress = progress.coerceIn(0f, 1f),
+                        translationNotice = UiCopy.DECODER_DOWNLOADING_MODEL,
+                    )
                 }
             }
-
-            translateAll(code)
+            download.onFailure { err ->
+                _state.update {
+                    it.copy(
+                        downloadProgress = null,
+                        translationProgress = null,
+                        translationNotice = null,
+                        translationError = err.message ?: UiCopy.DECODER_DOWNLOAD_FAILED,
+                    )
+                }
+                return
+            }
+            _state.update {
+                it.copy(downloadProgress = null, translationNotice = null)
+            }
         }
+
+        translateAll(code)
     }
 
     fun toggleExpanded(term: String) {

@@ -26,7 +26,7 @@ val BuiltInGlossary: List<JargonEntry> = listOf(
             "Vraag uw oncoloog of trastuzumab (Herceptin) onderdeel is van uw behandelplan.",
         category = "biomarker",
         fhirCode = "LOINC:18474-7",
-        iknlRef = IknlGuidelines.BREAST,
+        iknlRef = IknlGuidelines.BREAST_HER2,
         aliases = listOf("HER2", "Herceptin", "trastuzumab"),
     ),
     JargonEntry(
@@ -38,7 +38,7 @@ val BuiltInGlossary: List<JargonEntry> = listOf(
             "Bevestig met uw arts dat hormonale behandeling niet geïndiceerd is voor uw tumor.",
         category = "biomarker",
         fhirCode = "LOINC:85319-2",
-        iknlRef = IknlGuidelines.BREAST,
+        iknlRef = IknlGuidelines.BREAST_STAGING,
         aliases = listOf("ER-negatief", "oestrogeenreceptor"),
     ),
     JargonEntry(
@@ -50,7 +50,7 @@ val BuiltInGlossary: List<JargonEntry> = listOf(
         actionItem = "Vraag wat uw Ki-67-percentage betekent voor uw behandelkeuze.",
         category = "pathologie",
         fhirCode = "LOINC:85326-7",
-        iknlRef = IknlGuidelines.BREAST,
+        iknlRef = IknlGuidelines.BREAST_STAGING,
         aliases = listOf("Ki67", "proliferatieindex"),
     ),
     JargonEntry(
@@ -74,7 +74,7 @@ val BuiltInGlossary: List<JargonEntry> = listOf(
             "Vraag hoe het stadium uw behandelopties beïnvloedt en wat de te verwachten " +
                 "behandelcyclus is.",
         category = "stadiëring",
-        iknlRef = IknlGuidelines.BREAST,
+        iknlRef = IknlGuidelines.BREAST_STAGING,
         aliases = listOf("cT2N0M0", "stadium IIA", "Stadium IIA"),
     ),
     JargonEntry(
@@ -86,7 +86,7 @@ val BuiltInGlossary: List<JargonEntry> = listOf(
         actionItem =
             "Vraag of uw schildwachtklier vrij was (pN0 SN) en wat dit betekent voor uw prognose.",
         category = "procedure",
-        iknlRef = IknlGuidelines.BREAST,
+        iknlRef = IknlGuidelines.BREAST_SENTINEL,
         aliases = listOf("SLNB", "schildwachtklierprocedure", "schildwachtklier"),
     ),
     JargonEntry(
@@ -97,7 +97,7 @@ val BuiltInGlossary: List<JargonEntry> = listOf(
         actionItem =
             "Bespreek of u in aanmerking komt voor BCS, anders voor een borstamputatie (mastectomie).",
         category = "procedure",
-        iknlRef = IknlGuidelines.BREAST,
+        iknlRef = IknlGuidelines.BREAST_BCS,
         aliases = listOf("BCS", "borstsparende chirurgie", "lumpectomie"),
     ),
     JargonEntry(
@@ -108,7 +108,7 @@ val BuiltInGlossary: List<JargonEntry> = listOf(
         actionItem =
             "Vraag hoeveel bestralingsafspraken u totaal heeft en welke bijwerkingen verwacht worden.",
         category = "radiotherapie",
-        iknlRef = IknlGuidelines.BREAST,
+        iknlRef = IknlGuidelines.BREAST_RADIOTHERAPY,
         aliases = listOf("hypofractionering", "FAST-Forward"),
     ),
     JargonEntry(
@@ -120,7 +120,7 @@ val BuiltInGlossary: List<JargonEntry> = listOf(
         actionItem =
             "Zorg dat u uw echocardiografie-afspraken bijhoudt tijdens trastuzumab-behandeling.",
         category = "cardiologie",
-        iknlRef = IknlGuidelines.BREAST,
+        iknlRef = IknlGuidelines.BREAST_HER2,
         aliases = listOf("LVEF", "ejectiefractie", "echocardiografie"),
     ),
     JargonEntry(
@@ -132,7 +132,7 @@ val BuiltInGlossary: List<JargonEntry> = listOf(
         actionItem =
             "Vraag uw arts wat pCR voor ú betekent en of het behandelplan hierdoor verandert.",
         category = "respons",
-        iknlRef = IknlGuidelines.BREAST,
+        iknlRef = IknlGuidelines.BREAST_NEOADJUVANT,
         aliases = listOf("pCR", "pathologisch complete respons", "complete respons"),
     ),
 )

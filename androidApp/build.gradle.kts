@@ -41,6 +41,9 @@ android {
         targetSdk = 35
         versionCode = veraVersionCode
         versionName = veraVersionName
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     dependenciesInfo {
@@ -91,6 +94,12 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    androidComponents {
+        onVariants(selector().withBuildType("release")) { variant ->
+            variant.packaging.jniLibs.excludes.add("lib/x86_64/**")
+        }
     }
 
     packaging {

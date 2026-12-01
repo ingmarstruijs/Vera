@@ -10,6 +10,7 @@ import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import net.moonbaseone.vera.shared.models.SpeechModelArchive
 import net.moonbaseone.vera.shared.models.SpeechModelCatalog
@@ -25,6 +26,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 class SherpaTextToSpeech(
     private val models: SpeechModelStore,
 ) : TextToSpeech {
+    override val packInstalls: StateFlow<Map<String, SpeechInstallUpdate>>
+        get() = models.installs
+
     private val stopRequested = AtomicBoolean(false)
     private var track: AudioTrack? = null
     private var engine: OfflineTts? = null
@@ -33,21 +37,21 @@ class SherpaTextToSpeech(
     override suspend fun speak(
         text: String,
         localeTag: String,
-        onProgress: (Float) -> Unit,
+        onInstall: (SpeechInstallUpdate) -> Unit,
     ): Boolean {
         val cleaned = text.trim()
         if (cleaned.isEmpty()) return true
         stopRequested.set(false)
         val archive = SpeechModelCatalog.voiceFor(localeTag)
-        val layout = preparedVoice(archive, onProgress) ?: return stopRequested.get()
+        val layout = preparedVoice(archive, onInstall) ?: return stopRequested.get()
         return speakPrepared(archive, layout, cleaned)
     }
 
     private suspend fun preparedVoice(
         archive: SpeechModelArchive,
-        onProgress: (Float) -> Unit,
+        onInstall: (SpeechInstallUpdate) -> Unit,
     ): VoiceLayout? {
-        val ready = models.ensure(archive, onProgress)
+        val ready = models.ensure(archive, onInstall)
         if (!ready || stopRequested.get()) return null
         return models.voiceLayout(archive)
     }
