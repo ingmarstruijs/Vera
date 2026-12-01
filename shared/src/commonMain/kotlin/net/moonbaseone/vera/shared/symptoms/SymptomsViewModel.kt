@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -15,12 +16,15 @@ import net.moonbaseone.vera.shared.pocket.AppointmentAudioPlayer
 import net.moonbaseone.vera.shared.pocket.AppointmentAudioRecorder
 import net.moonbaseone.vera.shared.pocket.FakeAppointmentAudioPlayer
 import net.moonbaseone.vera.shared.pocket.FakeAppointmentAudioRecorder
+import net.moonbaseone.vera.shared.models.SpeechModelCatalog
 import net.moonbaseone.vera.shared.speech.FakeSpeechToText
 import net.moonbaseone.vera.shared.speech.FakeTextToSpeech
 import net.moonbaseone.vera.shared.speech.ListenPhase
+import net.moonbaseone.vera.shared.speech.SpeechInstallUpdate
 import net.moonbaseone.vera.shared.speech.SpeechToText
 import net.moonbaseone.vera.shared.speech.TextToSpeech
 import net.moonbaseone.vera.shared.speech.activeSpeechTag
+import net.moonbaseone.vera.shared.speech.installStatus
 import net.moonbaseone.vera.shared.ui.UiCopy
 
 data class SymptomsUiState(
@@ -33,8 +37,10 @@ data class SymptomsUiState(
     val playingEntryId: String? = null,
     val speechMessage: String? = null,
     val downloadProgress: Float? = null,
-    /** True while text is being produced and there is no byte progress to show. */
+    /** True only while a download has no known size. */
     val speechWorking: Boolean = false,
+    /** True while a pack is downloading or unpacking, before capture or playback. */
+    val speechInstalling: Boolean = false,
 )
 
 class SymptomsViewModel(
@@ -76,6 +82,50 @@ class SymptomsViewModel(
                 _state.update { it.copy(entries = list) }
             }
         }
+        scope.launch {
+            combine(speechToText.packInstalls, textToSpeech.packInstalls) { recognizer, voice ->
+                recognizer + voice
+            }.collect { packs ->
+                val whisper = packs[SpeechModelCatalog.whisperTiny.id]
+                if (whisper != null) {
+                    applyObservedInstall(whisper, UiCopy.SPEECH_DOWNLOADING_RECOGNIZER)
+                } else {
+                    applyObservedInstall(voicePack(packs), UiCopy.SPEECH_DOWNLOADING_VOICE)
+                }
+            }
+        }
+    }
+
+    private fun voicePack(packs: Map<String, SpeechInstallUpdate>): SpeechInstallUpdate? {
+        val preferred = SpeechModelCatalog.voiceFor(activeSpeechTag()).id
+        return packs[preferred] ?: packs.entries.firstOrNull { it.key.startsWith("voice-") }?.value
+    }
+
+    private fun applyObservedInstall(update: SpeechInstallUpdate?, downloadingMessage: String) {
+        if (update == null) {
+            _state.update { state ->
+                if (!state.speechInstalling) {
+                    state
+                } else {
+                    state.copy(
+                        speechMessage = null,
+                        downloadProgress = null,
+                        speechWorking = false,
+                        speechInstalling = false,
+                    )
+                }
+            }
+            return
+        }
+        val status = update.installStatus(downloadingMessage, UiCopy.SPEECH_UNPACKING)
+        _state.update { state ->
+            state.copy(
+                speechMessage = status.message,
+                downloadProgress = status.progress,
+                speechWorking = status.working,
+                speechInstalling = true,
+            )
+        }
     }
 
     fun startListening() {
@@ -95,24 +145,28 @@ class SymptomsViewModel(
                     draftText = "",
                     errorMessage = null,
                     speechMessage = if (modelReady) {
-                        UiCopy.APPOINTMENTS_VOICE_LISTENING
+                        UiCopy.SPEECH_RECORDING
                     } else {
                         UiCopy.SPEECH_DOWNLOADING_RECOGNIZER
                     },
-                    downloadProgress = if (modelReady) null else 0.02f,
+                    downloadProgress = null,
                     speechWorking = false,
+                    speechInstalling = !modelReady,
                 )
             }
             preparing = !modelReady
-            val ready = speechToText.prepare { fraction ->
-                if (fraction < 1f) {
-                    _state.update { state ->
-                        state.copy(
-                            speechMessage = UiCopy.SPEECH_DOWNLOADING_RECOGNIZER,
-                            downloadProgress = fraction.coerceIn(0.02f, 0.98f),
-                            speechWorking = false,
-                        )
-                    }
+            val ready = speechToText.prepare { update ->
+                val status = update.installStatus(
+                    UiCopy.SPEECH_DOWNLOADING_RECOGNIZER,
+                    UiCopy.SPEECH_UNPACKING,
+                )
+                _state.update { state ->
+                    state.copy(
+                        speechMessage = status.message,
+                        downloadProgress = status.progress,
+                        speechWorking = status.working,
+                        speechInstalling = true,
+                    )
                 }
             }
             preparing = false
@@ -121,9 +175,10 @@ class SymptomsViewModel(
                 recognizing = true
                 _state.update {
                     it.copy(
-                        speechMessage = UiCopy.APPOINTMENTS_VOICE_LISTENING,
+                        speechMessage = UiCopy.SPEECH_RECORDING,
                         downloadProgress = null,
                         speechWorking = false,
+                        speechInstalling = false,
                     )
                 }
                 try {
@@ -137,6 +192,7 @@ class SymptomsViewModel(
                         speechMessage = UiCopy.SPEECH_RECOGNIZER_UNAVAILABLE,
                         downloadProgress = null,
                         speechWorking = false,
+                        speechInstalling = false,
                     )
                 }
                 startAudioSession()
@@ -157,10 +213,11 @@ class SymptomsViewModel(
                         speechMessage = if (working) {
                             UiCopy.SPEECH_TRANSCRIBING
                         } else {
-                            UiCopy.APPOINTMENTS_VOICE_LISTENING
+                            UiCopy.SPEECH_RECORDING
                         },
                         downloadProgress = null,
-                        speechWorking = working,
+                        speechWorking = false,
+                        speechInstalling = false,
                     )
                 }
             },
@@ -311,36 +368,30 @@ class SymptomsViewModel(
         speakJob?.cancel()
         textToSpeech.stop()
         speakJob = scope.launch {
-            var downloading = false
             _state.update {
                 it.copy(
                     speechMessage = UiCopy.SPEECH_SPEAKING,
                     downloadProgress = null,
-                    speechWorking = true,
+                    speechWorking = false,
+                    speechInstalling = false,
                     errorMessage = null,
                 )
             }
             val spoken = textToSpeech.speak(
                 text,
                 localeTag = activeSpeechTag(),
-            ) { fraction ->
-                if (fraction < 1f) {
-                    downloading = true
-                    _state.update { state ->
-                        state.copy(
-                            speechMessage = UiCopy.SPEECH_DOWNLOADING_VOICE,
-                            downloadProgress = fraction.coerceIn(0.02f, 0.98f),
-                            speechWorking = false,
-                        )
-                    }
-                } else if (downloading) {
-                    _state.update { state ->
-                        state.copy(
-                            speechMessage = UiCopy.SPEECH_SPEAKING,
-                            downloadProgress = null,
-                            speechWorking = true,
-                        )
-                    }
+            ) { update ->
+                val status = update.installStatus(
+                    UiCopy.SPEECH_DOWNLOADING_VOICE,
+                    UiCopy.SPEECH_UNPACKING,
+                )
+                _state.update { state ->
+                    state.copy(
+                        speechMessage = status.message,
+                        downloadProgress = status.progress,
+                        speechWorking = status.working,
+                        speechInstalling = true,
+                    )
                 }
             }
             if (!isActive) return@launch
@@ -349,6 +400,7 @@ class SymptomsViewModel(
                     speechMessage = null,
                     downloadProgress = null,
                     speechWorking = false,
+                    speechInstalling = false,
                     errorMessage = if (spoken) null else UiCopy.SPEECH_SPEAK_FAILED,
                 )
             }
@@ -390,6 +442,7 @@ class SymptomsViewModel(
         speechMessage = null,
         downloadProgress = null,
         speechWorking = false,
+        speechInstalling = false,
         errorMessage = error,
     )
 }

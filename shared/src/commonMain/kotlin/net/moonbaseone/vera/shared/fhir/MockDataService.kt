@@ -2,6 +2,7 @@ package net.moonbaseone.vera.shared.fhir
 
 import kotlinx.coroutines.delay
 import net.moonbaseone.vera.shared.domain.IknlGuidelines
+import net.moonbaseone.vera.shared.domain.IknlLinks
 import net.moonbaseone.vera.shared.failure.FhirParseFailure
 
 /**
@@ -32,12 +33,13 @@ class MockDataService(
                     buildDiagnosticReport(),
                 ) + buildObservations() + buildProcedures() + buildMedicationRequests() +
                     listOf(buildCarePlan()) + buildAppointments()
-                MockDatasetId.ColonStageIii -> listOf(
-                    MockAlternateDatasets.colonCarePlan(),
-                ) + MockAlternateDatasets.colonAppointments()
-                MockDatasetId.LungEarlyStart -> listOf(
-                    MockAlternateDatasets.lungCarePlan(),
-                ) + MockAlternateDatasets.lungAppointments()
+                MockDatasetId.ManySteps -> listOf(
+                    MockAlternateDatasets.manyCarePlan(),
+                ) + MockAlternateDatasets.manyAppointments()
+                MockDatasetId.EmptyPlan -> listOf(MockAlternateDatasets.emptyCarePlan())
+                MockDatasetId.LongLabels -> listOf(
+                    MockAlternateDatasets.longCarePlan(),
+                ) + MockAlternateDatasets.longAppointments()
             }
 
             OncologyBundleResult(
@@ -55,8 +57,9 @@ class MockDataService(
         if (ioDelayMs > 0) delay(ioDelayMs)
         return when (datasetStore.id.value) {
             MockDatasetId.BreastHer2IIa -> buildAppointments()
-            MockDatasetId.ColonStageIii -> MockAlternateDatasets.colonAppointments()
-            MockDatasetId.LungEarlyStart -> MockAlternateDatasets.lungAppointments()
+            MockDatasetId.ManySteps -> MockAlternateDatasets.manyAppointments()
+            MockDatasetId.EmptyPlan -> MockAlternateDatasets.emptyAppointments()
+            MockDatasetId.LongLabels -> MockAlternateDatasets.longAppointments()
         }
     }
 
@@ -64,8 +67,9 @@ class MockDataService(
         if (ioDelayMs > 0) delay(ioDelayMs)
         return when (datasetStore.id.value) {
             MockDatasetId.BreastHer2IIa -> buildCarePlan()
-            MockDatasetId.ColonStageIii -> MockAlternateDatasets.colonCarePlan()
-            MockDatasetId.LungEarlyStart -> MockAlternateDatasets.lungCarePlan()
+            MockDatasetId.ManySteps -> MockAlternateDatasets.manyCarePlan()
+            MockDatasetId.EmptyPlan -> MockAlternateDatasets.emptyCarePlan()
+            MockDatasetId.LongLabels -> MockAlternateDatasets.longCarePlan()
         }
     }
 
@@ -660,6 +664,10 @@ class MockDataService(
                 "mammae links, Stadium IIA (cT2N0M0), ER-negatief, Ki-67 38%. " +
                 "Gebaseerd op IKNL Richtlijn Borstkanker 2023 en MDO UMC Utrecht 2024-12-12.",
             "subject" to mapOf("reference" to "Patient/patient-001"),
+            "diagnosisCoding" to listOf(
+                mapOf("system" to IknlLinks.ICD10, "code" to "C50.4"),
+                mapOf("system" to IknlLinks.SNOMED, "code" to "783541009"),
+            ),
             "period" to mapOf(
                 "start" to "2024-12-01",
                 "end" to "2026-12-01",
@@ -683,6 +691,7 @@ class MockDataService(
         ),
     )
 
+    @Suppress("LongParameterList")
     private fun carePlanActivity(
         kind: String,
         codeText: String,
@@ -693,10 +702,17 @@ class MockDataService(
         patientInstruction: String,
         nextStep: String,
         actionItems: List<String>,
-    ): Map<String, Any?> = mapOf(
+        codes: List<Pair<String, String>> = emptyList(),
+    ): Map<String, Any?> {
+        val coding = codes.map { (system, value) ->
+            mapOf("system" to system, "code" to value)
+        }
+        val code = mutableMapOf<String, Any?>("text" to codeText)
+        if (coding.isNotEmpty()) code["coding"] = coding
+        return mapOf(
         "detail" to mapOf(
             "kind" to kind,
-            "code" to mapOf("text" to codeText),
+            "code" to code,
             "status" to status,
             "scheduledPeriod" to mapOf("start" to start, "end" to end),
             "description" to description,
@@ -705,7 +721,8 @@ class MockDataService(
             "actionItem" to actionItems,
             "iknlGuidelineRef" to IKNL_BORSTKANKER_REF,
         ),
-    )
+        )
+    }
 
     private fun carePlanNeoadjuvantChemo(): Map<String, Any?> = carePlanActivity(
         kind = "ServiceRequest",
@@ -731,6 +748,7 @@ class MockDataService(
             "Bewaar het TCHP-infuusschema en de bijsluiter trastuzumab.",
             "Vraag op het MDO-verslag wat pCR in de axilla betekent voor uw prognose.",
         ),
+        codes = listOf(IknlLinks.SNOMED to "367336001"),
     )
 
     private fun carePlanSurgery(): Map<String, Any?> = carePlanActivity(
@@ -757,6 +775,7 @@ class MockDataService(
             "Vraag of de snijvlakken ruim genoeg vrij waren.",
             "Bespreek wanneer u mag starten met oefeningen voor de schouder.",
         ),
+        codes = listOf(IknlLinks.SNOMED to "392021009"),
     )
 
     private fun carePlanRadiotherapy(): Map<String, Any?> = carePlanActivity(
@@ -783,6 +802,7 @@ class MockDataService(
         actionItems = listOf(
             "Vraag hoeveel fracties u nog heeft en wanneer vermoeidheid piekt.",
         ),
+        codes = listOf(IknlLinks.SNOMED to "108290001"),
     )
 
     private fun carePlanHer2Therapy(): Map<String, Any?> = carePlanActivity(
@@ -810,6 +830,7 @@ class MockDataService(
             "Plan echocardiografie elke 3 maanden tijdens trastuzumab.",
             "Vraag wat uw laatste LVEF-waarde was en wat de ondergrens is.",
         ),
+        codes = listOf(IknlLinks.ATC to "L01FD01"),
     )
 
     private fun carePlanSurveillance(): Map<String, Any?> = carePlanActivity(
@@ -836,6 +857,7 @@ class MockDataService(
             "Vraag wie uw vaste aanspreekpunt is in de nacontrole.",
             "Noteer de datum van de eerste controle-mammografie.",
         ),
+        codes = listOf(IknlLinks.SNOMED to "71651007"),
     )
 
     private fun buildAppointments(): List<FhirResource> = listOf(

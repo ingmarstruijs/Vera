@@ -15,17 +15,18 @@ class MockDatasetSwitchTest {
         assertEquals("careplan-001", breast.id)
         assertEquals(3, service.fetchAppointments().size)
 
-        store.select(MockDatasetId.ColonStageIii)
-        val colon = service.fetchCarePlan()
-        assertEquals("careplan-colon-001", colon.id)
-        val colonAppts = service.fetchAppointments()
-        assertEquals(3, colonAppts.size)
-        assertTrue(colonAppts.all { it.id.startsWith("appt-colon-") })
+        store.select(MockDatasetId.ManySteps)
+        val many = service.fetchCarePlan()
+        assertEquals("careplan-many-001", many.id)
+        assertEquals(5, service.fetchAppointments().size)
 
-        store.select(MockDatasetId.LungEarlyStart)
-        val lung = service.fetchCarePlan()
-        assertEquals("careplan-lung-001", lung.id)
-        assertTrue(service.fetchAppointments().all { it.id.startsWith("appt-lung-") })
+        store.select(MockDatasetId.EmptyPlan)
+        assertEquals("careplan-empty-001", service.fetchCarePlan().id)
+        assertTrue(service.fetchAppointments().isEmpty())
+
+        store.select(MockDatasetId.LongLabels)
+        assertEquals("careplan-long-001", service.fetchCarePlan().id)
+        assertEquals(2, service.fetchAppointments().size)
     }
 
     @Test
@@ -42,12 +43,16 @@ class MockDatasetSwitchTest {
         assertTrue(readyBreast.events.isNotEmpty())
         val breastTitles = readyBreast.events.map { it.title }
 
-        vm.selectDataset(MockDatasetId.ColonStageIii)
+        vm.selectDataset(MockDatasetId.ManySteps)
         kotlinx.coroutines.delay(50)
-        val readyColon = vm.state.value as net.moonbaseone.vera.shared.blueprint.BlueprintUiState.Ready
-        assertTrue(readyColon.events.isNotEmpty())
-        assertTrue(readyColon.events.any { it.title.contains("CAPOX", ignoreCase = true) })
-        assertTrue(readyColon.events.map { it.title } != breastTitles)
+        val readyMany = vm.state.value as net.moonbaseone.vera.shared.blueprint.BlueprintUiState.Ready
+        assertEquals(8, readyMany.events.size)
+        assertTrue(readyMany.events.map { it.title } != breastTitles)
+
+        vm.selectDataset(MockDatasetId.EmptyPlan)
+        kotlinx.coroutines.delay(50)
+        val readyEmpty = vm.state.value as net.moonbaseone.vera.shared.blueprint.BlueprintUiState.Ready
+        assertEquals(1, readyEmpty.events.size)
 
         vm.dispose()
     }

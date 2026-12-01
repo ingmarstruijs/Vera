@@ -19,21 +19,17 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.MicNone
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -82,7 +78,6 @@ import net.moonbaseone.vera.ui.contacts.ContactsScreen
 import net.moonbaseone.vera.ui.decoder.DecoderScreen
 import net.moonbaseone.vera.ui.pocket.PocketGuideScreen
 import net.moonbaseone.vera.ui.settings.SettingsScreen
-import net.moonbaseone.vera.ui.symptoms.SymptomRecordSheetContent
 import net.moonbaseone.vera.ui.symptoms.SymptomsScreen
 import org.koin.compose.getKoin
 
@@ -92,7 +87,7 @@ private data class TabDest(
     val icon: ImageVector,
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppShell(
     blueprintViewModel: BlueprintViewModel,
@@ -116,9 +111,7 @@ fun AppShell(
     val onSymptomsRoute = route == AppDestination.Symptoms.route
     val onSettingsRoute = route == AppDestination.Settings.route
     val onPushedRoute = onSymptomsRoute || onSettingsRoute
-    var showRecordSheet by remember { mutableStateOf(false) }
     var showDatasetPicker by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val headerTitle = when (route) {
         AppDestination.CarePlan.route -> UiCopy.BLUEPRINT_TITLE
@@ -228,11 +221,6 @@ fun AppShell(
                         actions = {
                             if (!onPushedRoute) {
                                 SoftRoundIconButton(
-                                    icon = Icons.Outlined.MicNone,
-                                    contentDescription = UiCopy.SYMPTOMS_RECORD_CTA,
-                                    onClick = { showRecordSheet = true },
-                                )
-                                SoftRoundIconButton(
                                     icon = Icons.Outlined.FavoriteBorder,
                                     contentDescription = UiCopy.SYMPTOMS_TITLE,
                                     onClick = {
@@ -340,21 +328,6 @@ fun AppShell(
                     )
                 }
             }
-        }
-    }
-
-    if (showRecordSheet) {
-        ModalBottomSheet(
-            onDismissRequest = {
-                symptomsViewModel.cancelListening()
-                showRecordSheet = false
-            },
-            sheetState = sheetState,
-        ) {
-            SymptomRecordSheetContent(
-                viewModel = symptomsViewModel,
-                onFinished = { showRecordSheet = false },
-            )
         }
     }
 }

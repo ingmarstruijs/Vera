@@ -1,8 +1,41 @@
 package net.moonbaseone.vera.shared.speech
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
 enum class ListenPhase {
     Recording,
     Transcribing,
+}
+
+/** Progress for a one-time speech pack download. */
+sealed interface SpeechInstallUpdate {
+    /** [fraction] is 0f..1f, or null when the file size is unknown. */
+    data class Downloading(val fraction: Float?) : SpeechInstallUpdate
+
+    /** [fraction] is 0f..1f of the archive that has been unpacked. */
+    data class Unpacking(val fraction: Float) : SpeechInstallUpdate
+}
+
+/** No pack is downloading. Shared so interface defaults do not allocate a new flow per read. */
+object IdleSpeechPackInstalls {
+    val packs: StateFlow<Map<String, SpeechInstallUpdate>> = MutableStateFlow(emptyMap())
+}
+
+data class SpeechInstallStatus(
+    val message: String,
+    val progress: Float?,
+    val working: Boolean,
+)
+
+fun SpeechInstallUpdate.installStatus(
+    downloadingMessage: String,
+    unpackingMessage: String,
+): SpeechInstallStatus = when (this) {
+    is SpeechInstallUpdate.Downloading ->
+        SpeechInstallStatus(downloadingMessage, fraction, fraction == null)
+    is SpeechInstallUpdate.Unpacking ->
+        SpeechInstallStatus(unpackingMessage, fraction.coerceIn(0f, 1f), false)
 }
 
 /**
@@ -10,14 +43,21 @@ enum class ListenPhase {
  * Android uses Sherpa-ONNX Whisper. iOS is still a stub.
  */
 interface SpeechToText {
+    /**
+     * Download and unpack progress for every speech pack, kept after the screen
+     * that started the work is gone. Empty when nothing is installing.
+     */
+    val packInstalls: StateFlow<Map<String, SpeechInstallUpdate>>
+        get() = IdleSpeechPackInstalls.packs
+
     suspend fun isAvailable(): Boolean
 
     /**
      * Downloads the recognition model when it is missing.
-     * [onProgress] receives 0f..1f while bytes are coming in.
+     * [onInstall] reports the download and the unpack step.
      * False means the caller should keep the local microphone recording.
      */
-    suspend fun prepare(onProgress: (Float) -> Unit = {}): Boolean = isAvailable()
+    suspend fun prepare(onInstall: (SpeechInstallUpdate) -> Unit = {}): Boolean = isAvailable()
 
     /**
      * Starts a recognition session. Implementations may deliver partial updates
@@ -37,13 +77,21 @@ interface SpeechToText {
 /** On-device text-to-speech (appointment notes read-aloud). Android uses a Piper voice. */
 interface TextToSpeech {
     /**
-     * Speaks [text]. [onProgress] receives 0f..1f while the voice pack downloads.
+     * Download and unpack progress for every speech pack, kept after the screen
+     * that started the work is gone. Empty when nothing is installing.
+     */
+    val packInstalls: StateFlow<Map<String, SpeechInstallUpdate>>
+        get() = IdleSpeechPackInstalls.packs
+
+    /**
+     * Speaks [text]. [onInstall] reports a voice download. A voice already on disk
+     * produces no install updates.
      * Returns false when the voice could not be prepared.
      */
     suspend fun speak(
         text: String,
         localeTag: String = "nl-NL",
-        onProgress: (Float) -> Unit = {},
+        onInstall: (SpeechInstallUpdate) -> Unit = {},
     ): Boolean
 
     fun stop()
@@ -80,10 +128,9 @@ class FakeTextToSpeech : TextToSpeech {
     override suspend fun speak(
         text: String,
         localeTag: String,
-        onProgress: (Float) -> Unit,
+        onInstall: (SpeechInstallUpdate) -> Unit,
     ): Boolean {
         lastSpoken = text
-        onProgress(1f)
         return true
     }
 

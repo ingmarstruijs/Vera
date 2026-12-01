@@ -20,6 +20,20 @@ Notable changes to the Vera repository. Dates are UTC.
 - The next appointment card shows a chevron at the top right.
 - Settings includes appearance: system theme, light, or dark. The choice stays on the device.
 - The header subtitle runs the full width under the top-right buttons, so it is no longer squeezed beside them.
+- Speech downloads show 0–100% while the file arrives, then unpacking has its own 0–100%. Leaving the page does not stop that work; coming back shows how far it got. A voice already on the device is not downloaded again. Read-aloud and recording then show only a status line.
+- Demo datasets besides breast cancer are edge cases: a long timeline, an almost empty plan, and long labels with missing appointment fields.
+- The care-plan timeline is a horizontal line of steps: a status icon, the treatment name, and the date. Every circle and connecting line uses the same thin stroke. Status icons are solid: a check when done, a dot while active, and a calendar when planned. The step you are viewing has a faint fill, with the icon drawn on top, a colored name, and an underline. A green line joins two treatments that are both still active. It scrolls when the steps do not fit.
+- How you're doing opens from the heart. Tap a spoken note to read it in full.
+- An action point can be saved to one, several, or all appointments. The care plan names the appointment's My questions it was added to, and a short message confirms the change. The picker uses the same appointment cards as Appointments, with the date and name only.
+- Contact cards and dictionary rows drop the repeated icon. Dictionary category chips are hidden; search still uses the category.
+- Switching language no longer runs translations at the same time, and a failed translation leaves the Dutch text in place.
+- A language change no longer closes the app when the on-device translator cannot start. The app opens again with the language you chose. Clinical text stays Dutch until that translator can run.
+- IKNL links open the guideline module for a word or treatment code. An unknown code opens that diagnosis guideline. An unknown diagnosis has no link.
+- Release builds keep only the arm64 speech library. Debug builds still include the emulator library.
+
+### Documentation
+
+- The README shows small screenshots of the care plan, dictionary, appointments, and contacts. Tap one to open it full size.
 
 ### Removed
 
@@ -28,6 +42,7 @@ Notable changes to the Vera repository. Dates are UTC.
 
 ### Fixed
 
+- Care-plan timeline lines reach the next step instead of stopping short.
 - Appointment-note playback stays on screen and plays the recording. If it cannot start, the screen says so.
 - Listening on How I'm doing waits until the spoken audio has actually played. The voice download follows the file host redirect, so the first listen can finish.
 - How I'm doing reads a saved note aloud with the voice already on the device.

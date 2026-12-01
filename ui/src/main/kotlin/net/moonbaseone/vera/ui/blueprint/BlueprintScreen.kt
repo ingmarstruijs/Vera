@@ -1,6 +1,8 @@
 package net.moonbaseone.vera.ui.blueprint
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,13 +21,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.outlined.LocalHospital
-import androidx.compose.material.icons.outlined.RadioButtonChecked
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -42,14 +45,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -70,8 +77,9 @@ import net.moonbaseone.vera.ui.theme.mintWash
 import net.moonbaseone.vera.ui.theme.statusColor
 import net.moonbaseone.vera.ui.util.openExternalUrl
 
-private val TimelineChipHeight = 52.dp
-private val TimelineGap = 8.dp
+private val TimelineNodeWidth = 104.dp
+private val TimelineNodeCircle = 40.dp
+private val TimelineStroke = 1.5.dp
 private val SoftCardShape = RoundedCornerShape(DesignTokens.CARD_RADIUS_DP.dp)
 
 /**
@@ -242,18 +250,14 @@ private fun TimelineStrip(
     val focusId = selectedId
         ?: events.firstOrNull { it.phase == TimelinePhase.Current }?.id
 
-    // Approximate chip width for scroll-centering (icon + label + date + padding).
-    val chipWidthApprox = 148.dp
-
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val viewportPx = with(density) { maxWidth.toPx() }
-        val nodePx = with(density) { chipWidthApprox.toPx() }
-        val stridePx = with(density) { (chipWidthApprox + TimelineGap).toPx() }
+        val nodePx = with(density) { TimelineNodeWidth.toPx() }
 
         LaunchedEffect(focusId, events, viewportPx) {
             val index = events.indexOfFirst { it.id == focusId }
             if (index < 0) return@LaunchedEffect
-            val centered = (index * stridePx - (viewportPx - nodePx) / 2f)
+            val centered = (index * nodePx - (viewportPx - nodePx) / 2f)
                 .toInt()
                 .coerceAtLeast(0)
             scrollState.animateScrollTo(centered)
@@ -262,14 +266,14 @@ private fun TimelineStrip(
         Row(
             modifier = Modifier
                 .horizontalScroll(scrollState)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(TimelineGap),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            events.forEach { event ->
-                TimelinePhaseChip(
+            events.forEachIndexed { index, event ->
+                TimelineNode(
                     event = event,
                     selected = selectedId == event.id,
+                    nextPhase = events.getOrNull(index + 1)?.phase,
                     onClick = { onSelect(event.id) },
                 )
             }
@@ -277,91 +281,144 @@ private fun TimelineStrip(
     }
 }
 
-/** Phase chip — status icon + short care-step name + compact date; selection is a border. */
+/** One care step on the line: status icon, name, date. The row scrolls when it does not fit. */
 @Composable
-private fun TimelinePhaseChip(
+private fun TimelineNode(
     event: TimelineEvent,
     selected: Boolean,
+    nextPhase: TimelinePhase?,
     onClick: () -> Unit,
 ) {
     val chipLabel = event.chipLabel()
     val dateLabel = event.dateIso.takeIf { it.isNotBlank() }?.let { DateDisplay.formatIso(it) }.orEmpty()
     val statusLabel = phaseStatusLabel(event.phase)
-    val phaseAccent = statusColor(event.fhirStatus ?: phaseStatus(event.phase))
-    val bg = when (event.phase) {
-        TimelinePhase.Completed -> lavenderWash()
-        TimelinePhase.Current -> mintWash()
-        TimelinePhase.Future -> MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+    val accent = when (event.phase) {
+        TimelinePhase.Completed -> MaterialTheme.colorScheme.secondary
+        TimelinePhase.Current -> MaterialTheme.colorScheme.primary
+        TimelinePhase.Future -> statusColor(event.fhirStatus ?: phaseStatus(event.phase))
     }
-    val fg = when (event.phase) {
-        TimelinePhase.Future -> MaterialTheme.colorScheme.onSurfaceVariant
-        else -> phaseAccent
+    val labelColor = if (selected) {
+        accent
+    } else {
+        when (event.phase) {
+            TimelinePhase.Current -> MaterialTheme.colorScheme.primary
+            TimelinePhase.Completed -> MaterialTheme.colorScheme.onSurface
+            TimelinePhase.Future -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
     }
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(999.dp),
-        color = bg,
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) phaseAccent else phaseAccent.copy(alpha = 0.35f),
-        ),
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
-        modifier = Modifier
-            .height(TimelineChipHeight)
-            .semantics {
-                role = Role.Button
-                contentDescription = buildString {
-                    append(chipLabel)
-                    append(": ")
-                    append(statusLabel)
-                    if (dateLabel.isNotEmpty()) {
-                        append(", ")
-                        append(dateLabel)
+    Box(modifier = Modifier.width(TimelineNodeWidth)) {
+        if (nextPhase != null) {
+            val line = when {
+                event.phase == TimelinePhase.Current && nextPhase == TimelinePhase.Current ->
+                    MaterialTheme.colorScheme.primary
+                event.phase == TimelinePhase.Completed -> MaterialTheme.colorScheme.secondary
+                else -> MaterialTheme.colorScheme.outlineVariant
+            }
+            TimelineConnector(color = line)
+        }
+        Column(
+            modifier = Modifier
+                .width(TimelineNodeWidth)
+                .clickable(onClick = onClick)
+                .semantics {
+                    role = Role.Button
+                    contentDescription = buildString {
+                        append(chipLabel)
+                        append(": ")
+                        append(statusLabel)
+                        if (dateLabel.isNotEmpty()) {
+                            append(", ")
+                            append(dateLabel)
+                        }
                     }
-                }
-            },
-    ) {
-        Row(
-            // Capsule ends need extra inset so the icon isn't tight against the curve.
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                imageVector = phaseStatusIcon(event.phase),
-                contentDescription = null,
-                tint = fg,
-                modifier = Modifier.size(18.dp),
+            Box(
+                modifier = Modifier.size(TimelineNodeCircle),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (selected) accent.copy(alpha = 0.2f) else Color.Transparent,
+                    border = BorderStroke(TimelineStroke, accent),
+                    shadowElevation = 0.dp,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier.size(TimelineNodeCircle),
+                ) {}
+                Icon(
+                    imageVector = phaseStatusIcon(event.phase),
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(phaseStatusIconSize(event.phase)),
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                chipLabel,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                ),
+                color = labelColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Column(verticalArrangement = Arrangement.Center) {
+            if (dateLabel.isNotEmpty()) {
                 Text(
-                    chipLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                    ),
-                    color = fg,
+                    dateLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (dateLabel.isNotEmpty()) {
-                    Text(
-                        dateLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = fg.copy(alpha = 0.75f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+            }
+            if (selected) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .width(28.dp)
+                        .height(3.dp)
+                        .background(accent, RoundedCornerShape(999.dp)),
+                )
             }
         }
     }
 }
 
+/**
+ * Draws from the right edge of this circle to the left edge of the next one.
+ * A normal width is cut off by the node, so the line is placed past that edge.
+ */
+@Composable
+private fun TimelineConnector(color: Color) {
+    Box(
+        modifier = Modifier
+            .layout { measurable, _ ->
+                val overlap = 1.dp.roundToPx()
+                val stroke = TimelineStroke.roundToPx().coerceAtLeast(1)
+                val start = ((TimelineNodeWidth + TimelineNodeCircle) / 2).roundToPx() - overlap
+                val line = (TimelineNodeWidth - TimelineNodeCircle).roundToPx() + overlap * 2
+                val top = ((TimelineNodeCircle - TimelineStroke) / 2).roundToPx()
+                val placeable = measurable.measure(Constraints.fixed(line, stroke))
+                layout(0, 0) {
+                    placeable.place(start, top)
+                }
+            }
+            .background(color),
+    )
+}
+
 private fun phaseStatusIcon(phase: TimelinePhase): ImageVector = when (phase) {
-    TimelinePhase.Completed -> Icons.Outlined.CheckCircle
-    TimelinePhase.Current -> Icons.Outlined.RadioButtonChecked
-    TimelinePhase.Future -> Icons.Outlined.Schedule
+    TimelinePhase.Completed -> Icons.Filled.Check
+    TimelinePhase.Current -> Icons.Filled.Circle
+    TimelinePhase.Future -> Icons.Filled.CalendarMonth
+}
+
+private fun phaseStatusIconSize(phase: TimelinePhase) = when (phase) {
+    TimelinePhase.Current -> 12.dp
+    else -> 20.dp
 }
 
 private fun phaseStatus(phase: TimelinePhase): String = when (phase) {

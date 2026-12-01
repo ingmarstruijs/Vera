@@ -86,10 +86,16 @@ class ContactsViewModel(
         if (source.isEmpty()) return
         localizeJob?.cancel()
         localizeJob = scope.launch {
-            val target = StringCatalog.activeLocale.tag
-            val localized = localizer.localizeContacts(source, target)
-            if (sourceContacts !== source) return@launch
-            _state.update { it.copy(contacts = localized) }
+            try {
+                val target = StringCatalog.activeLocale.tag
+                val localized = localizer.localizeContacts(source, target)
+                if (sourceContacts !== source) return@launch
+                _state.update { it.copy(contacts = localized) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                _state.update { it.copy(contacts = source) }
+            }
         }
     }
 }

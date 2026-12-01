@@ -35,7 +35,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,14 +95,9 @@ fun SymptomsScreen(viewModel: SymptomsViewModel) {
                 RecordingStopChoices(
                     onSave = viewModel::stopAndSave,
                     onDiscard = viewModel::stopAndDiscard,
-                    saveEnabled = state.downloadProgress == null,
+                    saveEnabled = !state.speechInstalling,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    UiCopy.APPOINTMENTS_VOICE_LISTENING,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
                 if (state.draftText.isNotBlank()) {
                     Text(
                         state.draftText,
@@ -155,87 +149,6 @@ fun SymptomsScreen(viewModel: SymptomsViewModel) {
                     )
                 }
                 item { Spacer(modifier = Modifier.height(40.dp)) }
-            }
-        }
-    }
-}
-
-@Composable
-fun SymptomRecordSheetContent(
-    viewModel: SymptomsViewModel,
-    onFinished: () -> Unit,
-) {
-    val state by viewModel.state.collectAsState()
-    val context = LocalContext.current
-    var draftTyped by remember { mutableStateOf("") }
-    var sessionSeen by remember { mutableStateOf(false) }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) viewModel.startListening()
-    }
-    LaunchedEffect(state.isListening, state.errorMessage, state.speechMessage) {
-        if (state.isListening) sessionSeen = true
-        val settled = sessionSeen &&
-            !state.isListening &&
-            state.errorMessage == null &&
-            state.speechMessage == null
-        if (settled) onFinished()
-    }
-
-    Column(modifier = Modifier.padding(24.dp)) {
-        Text(UiCopy.SYMPTOMS_TITLE, style = MaterialTheme.typography.titleLarge)
-        SpeechActivityBanner(
-            message = state.speechMessage,
-            progress = state.downloadProgress,
-            working = state.speechWorking,
-        )
-        state.errorMessage?.let { message ->
-            Text(message, color = MaterialTheme.colorScheme.error)
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        if (state.isListening) {
-            RecordingStopChoices(
-                onSave = { viewModel.stopAndSave() },
-                onDiscard = {
-                    viewModel.stopAndDiscard()
-                    onFinished()
-                },
-                saveEnabled = state.downloadProgress == null,
-            )
-            if (state.draftText.isNotBlank()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(state.draftText)
-            }
-        } else {
-            TypedEntryField(
-                value = draftTyped,
-                onValueChange = { draftTyped = it },
-                onSubmit = {
-                    if (viewModel.addTyped(draftTyped)) {
-                        draftTyped = ""
-                        onFinished()
-                    }
-                },
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Button(
-                onClick = {
-                    val granted = ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.RECORD_AUDIO,
-                    ) == PackageManager.PERMISSION_GRANTED
-                    if (granted) viewModel.startListening()
-                    else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-            ) {
-                Icon(Icons.Outlined.MicNone, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(UiCopy.SYMPTOMS_RECORD_CTA)
             }
         }
     }

@@ -146,10 +146,16 @@ class AppointmentsViewModel(
         if (source.isEmpty()) return
         localizeJob?.cancel()
         localizeJob = scope.launch {
-            val target = StringCatalog.activeLocale.tag
-            val localized = localizer.localizeAppointments(source, target)
-            if (sourceSummaries !== source) return@launch
-            publishItems(localized)
+            try {
+                val target = StringCatalog.activeLocale.tag
+                val localized = localizer.localizeAppointments(source, target)
+                if (sourceSummaries !== source) return@launch
+                publishItems(localized)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                publishItems(source)
+            }
         }
     }
 
