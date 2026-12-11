@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import net.moonbaseone.vera.shared.domain.BuiltInGlossary
 import net.moonbaseone.vera.shared.domain.JargonEntry
@@ -139,14 +140,14 @@ class DecoderViewModel(
 
     private suspend fun switchLanguage(code: String) {
         if (!translation.isAvailable()) {
-            _state.update {
+            updateIfLanguage(code) {
                 it.copy(translationNotice = UiCopy.DECODER_TRANSLATION_UNAVAILABLE)
             }
             return
         }
 
         if (!translation.isModelDownloaded(code)) {
-            _state.update {
+            updateIfLanguage(code) {
                 it.copy(
                     downloadProgress = 0.05f,
                     translationNotice = UiCopy.DECODER_DOWNLOADING_MODEL,
@@ -154,7 +155,7 @@ class DecoderViewModel(
                 )
             }
             val download = translation.downloadModel(code) { progress ->
-                _state.update { s ->
+                updateIfLanguage(code) { s ->
                     s.copy(
                         downloadProgress = progress.coerceIn(0f, 1f),
                         translationNotice = UiCopy.DECODER_DOWNLOADING_MODEL,
@@ -162,7 +163,7 @@ class DecoderViewModel(
                 }
             }
             download.onFailure { err ->
-                _state.update {
+                updateIfLanguage(code) {
                     it.copy(
                         downloadProgress = null,
                         translationProgress = null,
@@ -172,7 +173,7 @@ class DecoderViewModel(
                 }
                 return
             }
-            _state.update {
+            updateIfLanguage(code) {
                 it.copy(downloadProgress = null, translationNotice = null)
             }
         }
@@ -193,15 +194,18 @@ class DecoderViewModel(
 
     private suspend fun translateAll(langCode: String) {
         val total = BuiltInGlossary.size.coerceAtLeast(1)
-        _state.update {
-            it.copy(
-                isTranslating = true,
-                downloadProgress = null,
-                translationProgress = 0f,
-                translatedEntries = emptyMap(),
-                translationNotice = UiCopy.DECODER_TRANSLATING,
-                translationError = null,
-            )
+        if (!updateIfLanguage(langCode) {
+                it.copy(
+                    isTranslating = true,
+                    downloadProgress = null,
+                    translationProgress = 0f,
+                    translatedEntries = emptyMap(),
+                    translationNotice = UiCopy.DECODER_TRANSLATING,
+                    translationError = null,
+                )
+            }
+        ) {
+            return
         }
         val translated = linkedMapOf<String, TranslatedGlossaryFields>()
         var firstError: String? = null
@@ -223,18 +227,19 @@ class DecoderViewModel(
                 actionItem = action.text ?: entry.actionItem,
             )
             val progress = ((index + 1).toFloat() / total.toFloat()).coerceIn(0f, 1f)
-            _state.update {
-                it.copy(
-                    translatedEntries = translated.toMap(),
-                    translationProgress = progress,
-                    translationNotice = UiCopy.DECODER_TRANSLATING,
-                )
+            if (!updateIfLanguage(langCode) {
+                    it.copy(
+                        translatedEntries = translated.toMap(),
+                        translationProgress = progress,
+                        translationNotice = UiCopy.DECODER_TRANSLATING,
+                    )
+                }
+            ) {
+                return
             }
         }
 
-        if (_state.value.selectedLanguage != langCode) return
-
-        _state.update {
+        updateIfLanguage(langCode) {
             it.copy(
                 isTranslating = false,
                 downloadProgress = null,
@@ -244,6 +249,22 @@ class DecoderViewModel(
                 translationError = firstError,
             )
         }
+    }
+
+    /**
+     * Publish only while [selectedLanguage] is still [langCode].
+     * A switch back to Dutch clears state on the caller thread; a translation
+     * step that resumes afterwards must not write over that clear.
+     * Returns false when the language already changed.
+     */
+    private fun updateIfLanguage(
+        langCode: String,
+        block: (DecoderUiState) -> DecoderUiState,
+    ): Boolean {
+        val published = _state.updateAndGet { current ->
+            if (current.selectedLanguage != langCode) current else block(current)
+        }
+        return published.selectedLanguage == langCode
     }
 
     private fun filter(query: String): List<JargonEntry> {

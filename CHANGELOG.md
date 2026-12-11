@@ -32,6 +32,10 @@ Notable changes to the Vera repository. Dates are UTC.
 - IKNL links open the guideline module for a word or treatment code. An unknown code opens that diagnosis guideline. An unknown diagnosis has no link.
 - Release builds keep only the arm64 speech library. Debug builds still include the emulator library.
 
+### Fixed
+
+- Switching the app language back to Dutch no longer leaves a glossary translation on screen when that translation was still finishing.
+
 ### Documentation
 
 - The README shows small screenshots of the care plan, dictionary, appointments, and contacts. Tap one to open it full size.
