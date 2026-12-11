@@ -6,7 +6,8 @@ import net.moonbaseone.vera.shared.fhir.MockDataService
 /**
  * Local care-plan / appointment read surface used by ViewModels.
  *
- * Keeps UI logic off [MockDataService] / future FHIR transport so MedMij
+ * The app's dataset store starts on the published Nictiz examples.
+ * Debug builds can still select the local fixtures. A live MedMij client
  * can plug in behind [net.moonbaseone.vera.shared.fhir.FhirClient] later
  * without rewriting shell ViewModels.
  */

@@ -10,6 +10,8 @@ import net.moonbaseone.vera.shared.domain.IknlGuidelines
  * Not production FHIR — local fixtures for UX / care-plan exploration.
  */
 enum class MockDatasetId {
+    /** Published Nictiz examples. This is what the app opens on. */
+    NictizMedmij,
     BreastHer2IIa,
     ManySteps,
     EmptyPlan,
@@ -28,6 +30,12 @@ data class MockDatasetInfo(
 
 object MockDatasets {
     val all: List<MockDatasetInfo> = listOf(
+        MockDatasetInfo(
+            id = MockDatasetId.NictizMedmij,
+            title = "Nictiz-voorbeeld",
+            subtitle = "MedMij eAfspraak en zib-zorgplan. Geen actiepunten of IKNL-link.",
+            guidelineUrl = "https://github.com/Nictiz/Nictiz-STU3-eAfspraak",
+        ),
         MockDatasetInfo(
             id = MockDatasetId.BreastHer2IIa,
             title = "HER2+ mamma IIA",

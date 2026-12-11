@@ -8,7 +8,9 @@ import net.moonbaseone.vera.shared.failure.FhirParseFailure
 /**
  * Simulates a MedMij / HL7 FHIR R4 oncology data pull from a Dutch hospital EPD.
  *
- * Default dataset: HER2-positive invasief ductaal carcinoom mammae (stadium IIA).
+ * The app selects [MockDatasetId.NictizMedmij] (published examples).
+ * Constructing this class without a store still starts on the breast-cancer fixture,
+ * which the debug dataset switcher can also open.
  * Switch scenarios via [ActiveDatasetStore] / [MockDatasetId].
  *
  * @param ioDelayMs Simulated I/O latency; 0 in unit tests.
@@ -27,6 +29,8 @@ class MockDataService(
         if (ioDelayMs > 0) delay(ioDelayMs)
         return try {
             val resources = when (datasetStore.id.value) {
+                MockDatasetId.NictizMedmij ->
+                    listOf(NictizPublishedSample.carePlan()) + NictizPublishedSample.appointments()
                 MockDatasetId.BreastHer2IIa -> listOf(
                     buildPatient(),
                     buildCondition(),
@@ -56,6 +60,7 @@ class MockDataService(
     suspend fun fetchAppointments(): List<FhirResource> {
         if (ioDelayMs > 0) delay(ioDelayMs)
         return when (datasetStore.id.value) {
+            MockDatasetId.NictizMedmij -> NictizPublishedSample.appointments()
             MockDatasetId.BreastHer2IIa -> buildAppointments()
             MockDatasetId.ManySteps -> MockAlternateDatasets.manyAppointments()
             MockDatasetId.EmptyPlan -> MockAlternateDatasets.emptyAppointments()
@@ -66,6 +71,7 @@ class MockDataService(
     suspend fun fetchCarePlan(): FhirResource {
         if (ioDelayMs > 0) delay(ioDelayMs)
         return when (datasetStore.id.value) {
+            MockDatasetId.NictizMedmij -> NictizPublishedSample.carePlan()
             MockDatasetId.BreastHer2IIa -> buildCarePlan()
             MockDatasetId.ManySteps -> MockAlternateDatasets.manyCarePlan()
             MockDatasetId.EmptyPlan -> MockAlternateDatasets.emptyCarePlan()

@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.moonbaseone.vera.shared.careplan.CarePlanRepository
 import net.moonbaseone.vera.shared.careplan.LocalCarePlanRepository
+import net.moonbaseone.vera.shared.fhir.ActiveDatasetStore
 import net.moonbaseone.vera.shared.fhir.MockDataService
+import net.moonbaseone.vera.shared.fhir.MockDatasetId
 import net.moonbaseone.vera.shared.i18n.StringCatalog
 import net.moonbaseone.vera.shared.translation.DatasetContentLocalizer
 import net.moonbaseone.vera.shared.ui.UiCopy
@@ -29,13 +31,14 @@ data class ContactsUiState(
  */
 class ContactsViewModel(
     private val carePlanRepository: CarePlanRepository,
+    private val datasetStore: ActiveDatasetStore? = null,
     private val contentLocalizer: DatasetContentLocalizer? = null,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     constructor(
         mockData: MockDataService,
         scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-    ) : this(LocalCarePlanRepository(mockData), null, scope)
+    ) : this(LocalCarePlanRepository(mockData), mockData.datasetStore, null, scope)
 
     private val _state = MutableStateFlow(ContactsUiState())
     val state: StateFlow<ContactsUiState> = _state.asStateFlow()
@@ -44,6 +47,11 @@ class ContactsViewModel(
     private var localizeJob: Job? = null
 
     init {
+        datasetStore?.let { store ->
+            scope.launch {
+                store.id.collect { load() }
+            }
+        }
         scope.launch {
             StringCatalog.activeLocaleFlow.collect {
                 if (sourceContacts.isNotEmpty()) publishLocalized()
@@ -56,7 +64,8 @@ class ContactsViewModel(
             _state.update { it.copy(isLoading = true, errorMessage = null) }
             try {
                 val summaries = carePlanRepository.fetchAppointments().map { it.toSummary() }
-                sourceContacts = buildCareContacts(summaries)
+                val fixtureDesk = datasetStore?.id?.value != MockDatasetId.NictizMedmij
+                sourceContacts = buildCareContacts(summaries, includeFixtureDesk = fixtureDesk)
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -100,8 +109,14 @@ class ContactsViewModel(
     }
 }
 
-/** Shared builder for GP / oncology desk / appointment-derived telecom contacts. */
-fun buildCareContacts(appointments: List<AppointmentSummary>): List<CareContact> {
+/**
+ * Appointment-derived contacts.
+ * [includeFixtureDesk] adds the local demo GP and oncology desk. The Nictiz sample leaves it off.
+ */
+fun buildCareContacts(
+    appointments: List<AppointmentSummary>,
+    includeFixtureDesk: Boolean = true,
+): List<CareContact> {
     val fromAppointments = appointments
         .filter { it.practitioner.isNotBlank() || it.phone.isNotBlank() }
         .map {
@@ -113,6 +128,9 @@ fun buildCareContacts(appointments: List<AppointmentSummary>): List<CareContact>
                 phone = it.phone,
             )
         }
+    if (!includeFixtureDesk) {
+        return fromAppointments.distinctBy { "${it.name}|${it.phone}" }
+    }
     val gp = CareContact(
         id = "contact-gp",
         name = "Huisartsenpraktijk Utrecht Noord",

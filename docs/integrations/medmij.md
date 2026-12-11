@@ -1,6 +1,13 @@
 # MedMij — research notes
 
-Vera does **not** ship a live MedMij connection. Clinical data today comes from local mock FHIR R4 fixtures (`MockDataService`) behind `CarePlanRepository` / `FhirClient`.
+Vera does **not** ship a live MedMij connection. There is no DigiD, OAuth, or test-server client. `UnsupportedFhirClient` still fails closed.
+
+The screens read two published CC0 examples through `CarePlanRepository` (dataset `NictizMedmij`):
+
+- Appointments: MedMij eAfspraak examples `eAfspraak-Appointment-01` … `05` from package `nictiz.fhir.nl.stu3.eafspraak` 1.0.6
+- Care plan: `nl-core-careplan-01` from package `nictiz.fhir.nl.stu3.zib2017` 2.4.0 (the zib / BgZ care-plan example)
+
+Nictiz does not publish one Bundle that contains both, and the examples are not the same fictional patient. Generated XHTML narratives are omitted; the structured fields are unchanged. Vera extensions (`shortTitle`, `patientInstruction`, `nextStep`, `actionItem`, `iknlGuidelineRef`) stay empty. Debug builds can still switch to the local breast-cancer fixtures.
 
 ## What MedMij is
 
@@ -26,7 +33,7 @@ Both paths require:
 |-------|------|
 | `FhirClient` / `UnsupportedFhirClient` | Future transport contract |
 | `CarePlanRepository` | ViewModel-facing read API |
-| `MockDataService` | Local demo datasets (switchable) |
+| `MockDataService` | Switches between the bundled Nictiz examples and the local demo datasets |
 
 ## Sources
 
