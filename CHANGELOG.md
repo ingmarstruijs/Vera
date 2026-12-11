@@ -38,6 +38,7 @@ Notable changes to the Vera repository. Dates are UTC.
 
 ### Documentation
 
+- The roadmap lists medication (Medicatiegegevens) and measurements (Meetwaarden) as the next screens, each from one published MedMij example.
 - The README shows small screenshots of the care plan, dictionary, appointments, and contacts. Tap one to open it full size.
 
 ### Removed

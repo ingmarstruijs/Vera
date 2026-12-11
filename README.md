@@ -63,6 +63,6 @@ Every `main` push → preview `0.1.<N>` · `v*` tags → GitHub Releases. Detail
 
 ## Docs
 
-[Index](docs/README.md) · [Contributing](docs/contributing.md) · [Changelog](CHANGELOG.md) · [Signing](docs/setup/signing.md) · [MedMij](docs/integrations/medmij.md)
+[Index](docs/README.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](docs/contributing.md) · [Changelog](CHANGELOG.md) · [Signing](docs/setup/signing.md) · [MedMij](docs/integrations/medmij.md)
 
 Repo docs stay English; product UI is localized.
