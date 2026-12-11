@@ -9,6 +9,7 @@
 | [testing.md](testing.md) | Unit tests, detekt, lint, CI smoke |
 | [contributing.md](contributing.md) | Branching, CI, changelog agent rule, protect `main` |
 | [integrations/medmij.md](integrations/medmij.md) | MedMij / FHIR research notes (no live integration yet) |
+| [ROADMAP.md](ROADMAP.md) | Planned screens: medication and measurements |
 
 ## Modules
 
