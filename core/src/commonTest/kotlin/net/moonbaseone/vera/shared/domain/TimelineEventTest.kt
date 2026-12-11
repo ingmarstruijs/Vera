@@ -2,6 +2,7 @@ package net.moonbaseone.vera.shared.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TimelineEventTest {
@@ -104,6 +105,54 @@ class TimelineEventTest {
         assertEquals("Behandeling", TimelineEvent.deriveShortTitle("Behandeling na MDO"))
         assertEquals("Diagnostiek", TimelineEvent.deriveShortTitle("Diagnostiek NSCLC"))
         assertEquals("Chirurgie", TimelineEvent.deriveShortTitle("Hemicolectomie rechts"))
+    }
+
+    @Test
+    fun fromCarePlanActivities_readsNictizCodingAndLeavesVeraExtensionsEmpty() {
+        val activities = listOf(
+            mapOf(
+                "reference" to mapOf(
+                    "reference" to "ProcedureRequest/zib-procedurerequest-02",
+                    "display" to "Aanvrager: Dr. J. Jansen",
+                ),
+            ),
+            mapOf(
+                "detail" to mapOf(
+                    "code" to mapOf(
+                        "coding" to listOf(
+                            mapOf(
+                                "system" to "http://snomed.info/sct",
+                                "code" to "228567003",
+                                "display" to "ontspanningstechniek van Benson (regime/therapie)",
+                            ),
+                        ),
+                    ),
+                    "status" to "completed",
+                    "scheduledTiming" to mapOf(
+                        "repeat" to mapOf(
+                            "boundsPeriod" to mapOf("start" to "2019-02-06"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val events = TimelineEvent.fromCarePlanActivities(activities)
+        assertEquals("Aanvrager: Dr. J. Jansen", events[0].title)
+        assertEquals("", events[0].dateIso)
+        assertNull(events[0].patientInstruction)
+        assertTrue(events[0].actionItems.isEmpty())
+        assertNull(events[0].nextSteps)
+        assertNull(events[0].iknlGuidelineRef)
+
+        val benson = events[1]
+        assertEquals("ontspanningstechniek van Benson (regime/therapie)", benson.title)
+        assertEquals("2019-02-06", benson.dateIso)
+        assertEquals(TimelinePhase.Completed, benson.phase)
+        assertNull(benson.patientInstruction)
+        assertTrue(benson.actionItems.isEmpty())
+        assertNull(benson.nextSteps)
+        assertNull(benson.iknlGuidelineRef)
     }
 
     @Test

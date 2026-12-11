@@ -10,6 +10,7 @@ import net.moonbaseone.vera.shared.decoder.DecoderViewModel
 import net.moonbaseone.vera.shared.fhir.ActiveDatasetStore
 import net.moonbaseone.vera.shared.fhir.FhirClient
 import net.moonbaseone.vera.shared.fhir.MockDataService
+import net.moonbaseone.vera.shared.fhir.MockDatasetId
 import net.moonbaseone.vera.shared.fhir.UnsupportedFhirClient
 import net.moonbaseone.vera.shared.i18n.InMemoryLocalePreferenceStore
 import net.moonbaseone.vera.shared.i18n.LocaleController
@@ -63,7 +64,8 @@ fun sharedModules(): List<Module> = listOf(
 
 fun coreModule(): Module = module {
     single { SharedAppInfo(appId = "net.moonbaseone.vera") }
-    single { ActiveDatasetStore() }
+    // Screens open on the published Nictiz examples. Tests that build their own store stay on the breast fixture.
+    single { ActiveDatasetStore(initial = MockDatasetId.NictizMedmij) }
     single { MockDataService(datasetStore = get()) }
     single<FhirClient> { UnsupportedFhirClient() }
     single { DefaultAppNavigator() }
@@ -139,6 +141,7 @@ fun appointmentsModule(): Module = module {
     single {
         ContactsViewModel(
             carePlanRepository = get(),
+            datasetStore = get(),
             contentLocalizer = get(),
         )
     }

@@ -10,13 +10,13 @@ Kotlin Multiplatform (`:core` / `:shared`) + shared Compose UI (`:ui`). Android 
 
 | Screen | What it does |
 |--------|----------------|
-| **Zorgplan** | Care-plan timeline (mock FHIR) + IKNL links; plain / clinical toggle |
+| **Zorgplan** | Care-plan timeline from a published Nictiz example; IKNL link when a code matches; plain / clinical toggle |
 | **Woordenboek** | On-device jargon → plain language |
 | **Afspraken** | Navigator + **afspraak notities** (questions, recording, prep) |
 | **Hoe het gaat** | Type or speak how you’re doing; shown in notes |
 | **Contact** | Care-team phones + app language |
 
-Debug builds: long-press the care-plan title to switch demo datasets.
+Debug builds: long-press the care-plan title to switch datasets. The app opens on the Nictiz example; the breast-cancer demo is still in that list.
 
 <p align="center">
   <a href="docs/screenshots/zorgplan.png"><img src="docs/screenshots/zorgplan.png" alt="Zorgplan — care-plan timeline" width="180"></a>
