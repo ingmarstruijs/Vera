@@ -57,11 +57,10 @@ data class TimelineEvent(
             return activities.map { activity ->
                 val detail = (activity["detail"] as? Map<String, Any?>).orEmpty()
                 val codeMap = detail["code"] as? Map<String, Any?>
-                val code = codeMap?.get("text") as? String ?: ""
+                val code = codeLabel(codeMap)
                 val status = detail["status"] as? String ?: "unknown"
-                val period = detail["scheduledPeriod"] as? Map<String, Any?>
-                val startDate = period?.get("start") as? String ?: ""
-                val title = code.split("–").first().trim()
+                val startDate = scheduledStart(detail)
+                val title = code.split("–").first().trim().ifEmpty { referenceDisplay(activity) }
 
                 val phase = when (status) {
                     "completed" -> TimelinePhase.Completed
@@ -185,5 +184,29 @@ data class TimelineEvent(
 
         private fun containsAny(haystack: String, vararg needles: String): Boolean =
             needles.any { haystack.contains(it) }
+
+        /** `code.text`, otherwise the first coding display. Empty when the sample has neither. */
+        private fun codeLabel(codeMap: Map<String, Any?>?): String {
+            val text = (codeMap?.get("text") as? String)?.trim().orEmpty()
+            if (text.isNotEmpty()) return text
+            val coding = codeMap?.get("coding") as? List<*> ?: return ""
+            return coding.firstNotNullOfOrNull { item ->
+                (item as? Map<*, *>)?.get("display") as? String
+            }?.trim().orEmpty()
+        }
+
+        /** Period start, otherwise a timing bound, otherwise `scheduledString`. */
+        private fun scheduledStart(detail: Map<String, Any?>): String {
+            val periodStart = (detail["scheduledPeriod"] as? Map<*, *>)?.get("start") as? String
+            if (!periodStart.isNullOrBlank()) return periodStart
+            val timing = detail["scheduledTiming"] as? Map<*, *>
+            val bounds = (timing?.get("repeat") as? Map<*, *>)?.get("boundsPeriod") as? Map<*, *>
+            val boundStart = bounds?.get("start") as? String
+            if (!boundStart.isNullOrBlank()) return boundStart
+            return (detail["scheduledString"] as? String).orEmpty()
+        }
+
+        private fun referenceDisplay(activity: Map<String, Any?>): String =
+            ((activity["reference"] as? Map<*, *>)?.get("display") as? String)?.trim().orEmpty()
     }
 }

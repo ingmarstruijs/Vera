@@ -224,18 +224,21 @@ class AppointmentsViewModel(
 }
 @Suppress("UNCHECKED_CAST")
 fun FhirResource.toSummary(): AppointmentSummary {
-    val serviceType = ((data["serviceType"] as? List<*>)?.firstOrNull() as? Map<*, *>)
-        ?.get("text") as? String
-        ?: UiCopy.NAV_APPOINTMENTS
-    val reason = ((data["reasonCode"] as? List<*>)?.firstOrNull() as? Map<*, *>)
-        ?.get("text") as? String
-        ?: ""
-    val location = (data["location"] as? Map<*, *>)?.get("display") as? String ?: ""
-    val locationPhone = firstTelecomPhone(data["location"] as? Map<*, *>)
-    val practitionerActor = ((data["participant"] as? List<*>)?.firstOrNull() as? Map<*, *>)
-        ?.let { it["actor"] as? Map<*, *> }
+    val serviceType = codeableConceptText(data["serviceType"])
+        .ifBlank { data["description"] as? String ?: "" }
+        .ifBlank { codeableText(data["serviceType"]) }
+        .ifBlank { codeableText(data["appointmentType"]) }
+        .ifBlank { UiCopy.NAV_APPOINTMENTS }
+    val reason = codeableText(data["reasonCode"]).ifBlank { codeableText(data["reason"]) }
+    val locationMap = data["location"] as? Map<*, *>
+    val participants = (data["participant"] as? List<*>).orEmpty()
+    val locationActor = participantActor(participants, "Location/")
+    val practitionerActor = participantActor(participants, "Practitioner")
+    val location = (locationMap?.get("display") as? String).orEmpty()
+        .ifBlank { locationActor?.get("display") as? String ?: "" }
     val practitioner = practitionerActor?.get("display") as? String ?: ""
     val practitionerPhone = firstTelecomPhone(practitionerActor)
+    val locationPhone = firstTelecomPhone(locationMap).ifBlank { firstTelecomPhone(locationActor) }
     val comment = data["comment"] as? String ?: ""
     val start = data["start"] as? String ?: ""
     return AppointmentSummary(
@@ -250,6 +253,34 @@ fun FhirResource.toSummary(): AppointmentSummary {
         comment = comment,
     )
 }
+
+/** `text` of a CodeableConcept, or of the first one when the field is a list. */
+private fun codeableConceptText(value: Any?): String =
+    (codeableConcept(value)?.get("text") as? String)?.trim().orEmpty()
+
+/** Text, otherwise the first coding display. */
+private fun codeableText(value: Any?): String {
+    val concept = codeableConcept(value) ?: return ""
+    val text = (concept["text"] as? String)?.trim().orEmpty()
+    if (text.isNotEmpty()) return text
+    val coding = concept["coding"] as? List<*> ?: return ""
+    return coding.firstNotNullOfOrNull { item ->
+        (item as? Map<*, *>)?.get("display") as? String
+    }?.trim().orEmpty()
+}
+
+private fun codeableConcept(value: Any?): Map<*, *>? = when (value) {
+    is List<*> -> value.firstOrNull() as? Map<*, *>
+    is Map<*, *> -> value
+    else -> null
+}
+
+private fun participantActor(participants: List<*>, referencePrefix: String): Map<*, *>? =
+    participants.firstNotNullOfOrNull { entry ->
+        val actor = (entry as? Map<*, *>)?.get("actor") as? Map<*, *> ?: return@firstNotNullOfOrNull null
+        val reference = actor["reference"] as? String ?: return@firstNotNullOfOrNull null
+        if (reference.startsWith(referencePrefix)) actor else null
+    }
 
 @Suppress("UNCHECKED_CAST")
 private fun firstTelecomPhone(map: Map<*, *>?): String {

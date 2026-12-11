@@ -6,6 +6,7 @@ Notable changes to the Vera repository. Dates are UTC.
 
 ### Changed
 
+- Care plan and appointments open on published Nictiz examples (MedMij eAfspraak and the zib care-plan example) instead of the breast-cancer demo. Those examples have no action points or IKNL link. Debug builds can still switch to the demo datasets.
 - On-device translation uses Bergamot (Firefox Translations models) instead of Google ML Kit. German and French go through English. Models download on the first language switch and stay on the device. This needs an arm64 phone on Android 9 or newer.
 - Read-aloud and speech recognition use Sherpa-ONNX (Piper voices and Whisper) instead of the Google speech engine, so they can run on GrapheneOS after the voice or recognition pack downloads. Appointment notes are read as sentences, with the date in words, in the app language.
 - Android minimum version is 9 (API 28).
